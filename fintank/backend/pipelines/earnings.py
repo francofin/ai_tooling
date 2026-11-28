@@ -195,8 +195,14 @@ def _write_failure(store, run_id, job, result, reasons) -> dict:
 
 
 def _newest_transcript(fmp_key, symbol, get):
+    """The latest call by date. FMP sometimes repeats a call under a wrong,
+    higher fiscal label (LOW's August call as FY2027 Q2), so the highest label
+    is not the newest call; on a date tie the lower label wins."""
     dates = transcript_dates(fmp_key, symbol, get=get)
-    return dates[0] if dates else None
+    if not dates:
+        return None
+    newest = max(d for _, _, d in dates)
+    return min(t for t in dates if t[2] == newest)
 
 
 def _call_matches_report(call_date, report_date) -> bool:
