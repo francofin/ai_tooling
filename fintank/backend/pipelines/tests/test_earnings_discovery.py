@@ -240,3 +240,28 @@ def test_malformed_lock_is_held_and_logged(tmp_path):
     assert st.acquire_lock(s, "r", NOW, log=msgs.append) is False
     assert "malformed" in msgs[0] and "earnings/lock.json" in msgs[0]
     assert s.get_json(st.LOCK_KEY) == {"oops": 1}
+
+
+def _dates_get(rows):
+    def get(url, params=None, **kw):
+        assert url.endswith("/earning-call-transcript-dates")
+        return rows
+    return get
+
+
+def test_newest_transcript_is_the_latest_call_not_the_highest_label():
+    # LOW on 2026-11-28: FMP repeats the August call under a wrong future label
+    # (FY2027 Q2). Sorting by label picked it and LOW waited for a call FMP had.
+    from pipelines.earnings import _newest_transcript
+    get = _dates_get([{"fiscalYear": 2027, "quarter": 2, "date": "2026-08-19"},
+                      {"fiscalYear": 2026, "quarter": 3, "date": "2026-11-18"},
+                      {"fiscalYear": 2026, "quarter": 2, "date": "2026-08-19"}])
+    assert _newest_transcript("K", "LOW", get) == (2026, 3, "2026-11-18")
+
+
+def test_newest_transcript_same_date_prefers_the_lower_label():
+    # a mislabelled duplicate of the latest call carries the higher label
+    from pipelines.earnings import _newest_transcript
+    get = _dates_get([{"fiscalYear": 2027, "quarter": 3, "date": "2026-11-18"},
+                      {"fiscalYear": 2026, "quarter": 3, "date": "2026-11-18"}])
+    assert _newest_transcript("K", "LOW", get) == (2026, 3, "2026-11-18")
