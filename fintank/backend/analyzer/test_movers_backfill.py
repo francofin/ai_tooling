@@ -133,6 +133,18 @@ class BackfillTests(SimpleTestCase):
         self.assertNotIn("S53", symbols)
         self.assertEqual(len(symbols), 53)
 
+    def test_backfill_across_chunk_boundary_keeps_prev_close(self):
+        self._write_prices()
+        self.universe["GONE"] = {"name": "Gone", "market": "us", "size": "small"}
+        with mock.patch.object(jobs, "BACKFILL_CHUNK_DAYS", 2):  # chunks: [11-23, 11-24], [11-25, 11-27]
+            result = jobs.backfill(date(2026, 11, 23), date(2026, 11, 27))
+        self.assertEqual(result["written"], [date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 25),
+                                             date(2026, 11, 27)])
+        self.assertEqual(result["missing_files"], 1)  # counted once, not once per chunk
+        s07 = store.read_daily(date(2026, 11, 25)).set_index("symbol").loc["S07"]
+        self.assertAlmostEqual(s07["prev_close"], 17.0 * 0.99)  # 11-24's close, from the previous chunk
+        self.assertAlmostEqual(s07["change_pct"], (1.03 / 0.99 - 1) * 100)
+
     def test_weekly_fills_last_30_trading_days_then_rebuilds(self):
         with mock.patch.object(jobs, "_backfill_market", return_value=([], {}, 0)) as fill, \
                 mock.patch.object(jobs, "rebuild_by_stock", return_value=date(2026, 11, 27)) as rebuild:

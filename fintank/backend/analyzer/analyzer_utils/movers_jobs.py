@@ -4,6 +4,7 @@ import logging
 from datetime import date, datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -28,6 +29,8 @@ UNIVERSE_TTL = 24 * 3600
 LOCAL_TZ = {"us": ZoneInfo("America/New_York"), "tsx": ZoneInfo("America/Toronto")}
 PRICES_PREFIX = "stock_data/stock_prices/daily/"
 BY_STOCK_DAYS = 379
+# About a year of trading days per pass: each pass rereads the price files but holds one year of rows.
+BACKFILL_CHUNK_DAYS = 252
 GAP_FILL_DAYS = 30  # trading days per market; older gaps need `manage.py movers backfill`
 
 
@@ -125,12 +128,12 @@ def tick(now: datetime) -> dict:
 # Backfill from price parquets, Sunday gap fill, by-stock rebuild. No FMP calls.
 # ---------------------------------------------------------------------------
 def _read_prices(symbol):
-    """Split-adjusted close and volume for one symbol, indexed by date (oldest first)."""
+    """Split-adjusted close and volume for one symbol on a DatetimeIndex (oldest first)."""
     with data_getter.fs.open(f"{BUCKET_URL}{PRICES_PREFIX}{symbol}_prices.parquet") as f:
         df = pq.read_table(f, columns=["date", "close", "volume"]).to_pandas()
     if "date" in df.columns:
         df = df.set_index("date")
-    df.index = pd.to_datetime(df.index).date
+    df.index = pd.to_datetime(df.index).normalize()
     return df.sort_index()
 
 
@@ -141,46 +144,73 @@ def _filled_days(market, days) -> set:
 
 
 def _backfill_market(market, start, end, only_missing, universe):
-    """(written days, {day: reasons}, missing price files) for one market."""
+    """(written days, {day: reasons}, missing price files) for one market, BACKFILL_CHUNK_DAYS at a time."""
     days = trading_days(market, start, end)
     if only_missing:
         days = sorted(set(days) - _filled_days(market, days))
-    if not days:
-        return [], {}, 0
-    wanted = set(days)
-    first = previous_trading_day(market, days[0])  # the first day needs the close before it
     members = {s: m for s, m in universe.items() if m["market"] == market}
-    frames, missing = [], 0
-    for i, symbol in enumerate(sorted(members), 1):
+    written, skipped, missing = [], {}, set()
+    for i in range(0, len(days), BACKFILL_CHUNK_DAYS):
+        chunk = days[i:i + BACKFILL_CHUNK_DAYS]
+        log.info("movers backfill %s: %s to %s", market, chunk[0], chunk[-1])
+        w, s, m = _backfill_chunk(market, chunk, members)
+        written += w
+        skipped.update(s)
+        missing |= m
+    return written, skipped, len(missing)
+
+
+def _backfill_chunk(market, days, members):
+    """(written days, {day: reasons}, symbols without a readable price file) for consecutive `days`.
+
+    Rows are kept as flat numpy arrays (dates as datetime64) so the peak stays at about one chunk.
+    """
+    first = pd.Timestamp(previous_trading_day(market, days[0]))  # the first day needs the close before it
+    last = pd.Timestamp(days[-1])
+    wanted = pd.DatetimeIndex([pd.Timestamp(d) for d in days])
+    symbols = sorted(members)
+    parts, missing = [], set()
+    for code, symbol in enumerate(symbols):
         try:
             prices = _read_prices(symbol)
         except FileNotFoundError:
-            missing += 1
+            missing.add(symbol)
             continue
         except (OSError, ValueError, KeyError, pa.ArrowException) as exc:
             log.warning("movers backfill: unreadable prices for %s: %s", symbol, type(exc).__name__)
-            missing += 1
+            missing.add(symbol)
             continue
-        prices = prices[(prices.index >= first) & (prices.index <= days[-1])]
-        prices = prices.assign(prev_close=prices["close"].shift(1))
-        prices["change_pct"] = (prices["close"] / prices["prev_close"] - 1) * 100
-        prices = prices[prices.index.isin(wanted)
-                        & (prices["close"] >= PRICE_FLOOR) & (prices["volume"] > 0)
-                        & (prices["prev_close"] > 0) & prices["change_pct"].notna()]
-        if len(prices):
-            frames.append(prices.assign(symbol=symbol).rename_axis("date").reset_index())
-        if i % 500 == 0:
-            log.info("movers backfill %s: read %d of %d price files", market, i, len(members))
-    by_day = pd.concat(frames, ignore_index=True).groupby("date") if frames else None
+        window = prices.loc[first:last]
+        close = window["close"].to_numpy(dtype="float64")
+        volume = window["volume"].to_numpy(dtype="float64")
+        prev = np.concatenate(([np.nan], close[:-1]))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            change = (close / prev - 1) * 100
+        keep = (window.index.isin(wanted) & (close >= PRICE_FLOOR) & (volume > 0) & (prev > 0)
+                & np.isfinite(change))
+        if keep.any():
+            parts.append((window.index.values[keep], np.full(keep.sum(), code, dtype="int32"),
+                          close[keep], prev[keep], change[keep], volume[keep]))
+        if (code + 1) % 500 == 0:
+            log.info("movers backfill %s: read %d of %d price files", market, code + 1, len(symbols))
+    if parts:
+        dates, codes, close, prev, change, volume = (np.concatenate(col) for col in zip(*parts))
+        del parts
+        order = np.argsort(dates, kind="stable")
+        dates, codes, close, prev, change, volume = (a[order] for a in (dates, codes, close, prev, change, volume))
+    else:
+        dates = np.array([], dtype="datetime64[ns]")
     written, skipped = [], {}
     for day in days:
+        lo, hi = np.searchsorted(dates, np.datetime64(pd.Timestamp(day)), side="left"), \
+            np.searchsorted(dates, np.datetime64(pd.Timestamp(day)), side="right")
         rows = []
-        if by_day is not None and day in by_day.groups:
-            for r in by_day.get_group(day).itertuples(index=False):
-                member = members[r.symbol]
-                rows.append({"symbol": r.symbol, "name": member["name"], "market": market,
-                             "size": member["size"], "close": float(r.close), "prev_close": float(r.prev_close),
-                             "change_pct": float(r.change_pct), "volume": float(r.volume)})
+        for j in range(lo, hi):
+            symbol = symbols[codes[j]]
+            member = members[symbol]
+            rows.append({"symbol": symbol, "name": member["name"], "market": market, "size": member["size"],
+                         "close": float(close[j]), "prev_close": float(prev[j]),
+                         "change_pct": float(change[j]), "volume": float(volume[j])})
         reasons = check_backfill(rows)
         if reasons:
             skipped[day] = [f"{market}: {reason}" for reason in reasons]

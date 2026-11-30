@@ -5,6 +5,11 @@
   python manage.py movers close --market us    same-evening rerun of a market's close from quotes
 
 backfill and rebuild read S3 only; close calls FMP quotes, like the 15-minute tick.
+
+Run the one-off backfill in the api container (docker compose exec api python manage.py movers
+backfill --years 5), not the Celery worker. That container's memory limit is shared with the gunicorn
+workers serving the site, so the backfill works a year of trading days at a time (BACKFILL_CHUNK_DAYS).
+It holds about 100 MB above Django's own footprint and rereads the price files once per year covered.
 """
 from datetime import timedelta
 
