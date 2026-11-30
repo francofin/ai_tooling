@@ -24,8 +24,8 @@ def row(symbol, pct, size="large", market="us"):
 class UniverseTests(SimpleTestCase):
     def test_large_wins_when_in_both_lists(self):
         u = mc.build_universe({
-            "tsx": [{"symbol": "RY.TO", "name": "Royal"}],
-            "tsx_small_cap": [{"symbol": "RY.TO", "name": "Royal"}, {"symbol": "XYZ.TO", "name": "Xyz"}],
+            "tsx": [{"asset": "RY.TO", "name": "Royal"}],
+            "tsx_small_cap": [{"asset": "RY.TO", "name": "Royal"}, {"asset": "XYZ.TO", "name": "Xyz"}],
         })
         self.assertEqual(u["RY.TO"]["size"], "large")
         self.assertEqual(u["XYZ.TO"]["size"], "small")
@@ -46,6 +46,17 @@ class FilterTests(SimpleTestCase):
         self.assertEqual(r["close"], 2.0)
         self.assertEqual(r["prev_close"], 9.0)
         self.assertEqual(r["name"], "Acme")
+
+    def test_nan_and_non_numeric_fields_are_dropped(self):
+        def f(**kw):
+            return mc.quote_to_row({"symbol": "A", **quote(**kw)}, MEMBER, SESSION, ET)
+        self.assertIsNone(f(changePercentage=float("nan")))
+        self.assertIsNone(f(price=float("inf")))
+        self.assertIsNone(f(volume="lots"))
+        self.assertIsNone(f(timestamp="yesterday"))
+        self.assertIsNone(f(timestamp=float("nan")))
+        r = f(price="10.5", changePercentage="2.5", volume="100")
+        self.assertEqual((r["close"], r["change_pct"], r["volume"]), (10.5, 2.5, 100.0))
 
     def test_big_moves_are_kept(self):
         r = mc.quote_to_row({"symbol": "A", **quote(changePercentage=240.0)}, MEMBER, SESSION, ET)

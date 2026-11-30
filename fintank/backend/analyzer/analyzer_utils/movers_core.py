@@ -1,4 +1,5 @@
 """Pure logic for market movers: universe, sanity filter, ranking, checks. No I/O."""
+import math
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -19,7 +20,7 @@ def build_universe(constituents: dict[str, list[dict]]) -> dict[str, dict]:
     for market, (large, small) in LISTS.items():
         for size, key in (("small", small), ("large", large)):  # large last so it overrides
             for item in constituents.get(key) or []:
-                symbol = item.get("symbol")
+                symbol = item.get("asset") or item.get("symbol")
                 if not symbol:
                     continue
                 universe[symbol] = {"name": item.get("name") or item.get("companyName") or symbol,
@@ -27,18 +28,30 @@ def build_universe(constituents: dict[str, list[dict]]) -> dict[str, dict]:
     return universe
 
 
+def _num(v) -> float | None:
+    """Finite float, or None for missing, non-numeric, NaN or infinite values."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
 def quote_to_row(q: dict, member: dict, session: date, tz: ZoneInfo) -> dict | None:
     """Row for one FMP quote, or None if the sanity filter drops it."""
-    price, pct, ts = q.get("price"), q.get("changePercentage"), q.get("timestamp")
-    volume = q.get("volume")
-    if price is None or pct is None or ts is None or not volume:
+    price, pct = _num(q.get("price")), _num(q.get("changePercentage"))
+    volume, ts = _num(q.get("volume")), _num(q.get("timestamp"))
+    if price is None or pct is None or ts is None or volume is None:
         return None
     if price < PRICE_FLOOR or volume <= 0:
         return None
-    if datetime.fromtimestamp(ts, tz).date() != session:
+    try:
+        if datetime.fromtimestamp(ts, tz).date() != session:
+            return None
+    except (OverflowError, OSError, ValueError):
         return None
     return {"symbol": q.get("symbol"), "name": member["name"], "market": member["market"],
-            "size": member["size"], "close": price, "prev_close": q.get("previousClose"),
+            "size": member["size"], "close": price, "prev_close": _num(q.get("previousClose")),
             "change_pct": pct, "volume": volume}
 
 
