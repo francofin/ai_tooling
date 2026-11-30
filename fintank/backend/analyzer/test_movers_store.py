@@ -231,3 +231,18 @@ class StaleListingTests(SimpleTestCase):
         store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
         store.write_daily_market(DAY, "tsx", [_row("RY.TO", "tsx")], "fmp")
         self.assertEqual(set(store.read_daily(DAY)["market"]), {"us", "tsx"})
+
+
+class IamPolicyTests(SimpleTestCase):
+    """The web server writes movers files (backfill, rebuild, `movers close` run in the api container)."""
+
+    def test_policy_allows_put_on_movers_prefix(self):
+        from pathlib import Path
+        import json
+        path = Path(__file__).resolve().parents[2] / "deploy" / "iam-django-policy.json"
+        if not path.exists():  # backend copied without the repo, e.g. inside the api image
+            self.skipTest("deploy/ not present")
+        statements = {s["Sid"]: s for s in json.loads(path.read_text())["Statement"]}
+        movers = statements["WriteMovers"]
+        self.assertEqual((movers["Effect"], movers["Action"], movers["Resource"]),
+                         ("Allow", "s3:PutObject", "arn:aws:s3:::thetradingfloor/movers/*"))
