@@ -13,7 +13,7 @@
             "img": "/images/homeImages/brooklyn.jpg",
             "title": "Top Gainers & Losers",
             "subTitle": "Today's Movers",
-            "content": "Track the biggest movers across US, Canadian, and global equity markets.",
+            "content": "Today's biggest moves among S&P 500, Russell 2000, TSX Composite and TSX SmallCap companies.",
             "parallax": -300,
             "button": "View Screener",
             "buttonLink": "/stock-screener"

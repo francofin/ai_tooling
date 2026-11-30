@@ -1,14 +1,18 @@
 import React, { useState } from "react"
-import { Container, Row, Spinner } from "react-bootstrap"
+import { Button, ButtonGroup, Container, Row, Spinner } from "react-bootstrap"
 import Select from "react-select"
 import dynamic from "next/dynamic"
-import Swiper from "../Swiper"
+import Link from "next/link"
+import MoversBoard from "../Movers/MoversBoard"
+import { fmtSessionLabel, MARKETS, NO_REASON_COPY } from "../../utils/movers/format.mjs"
 import { useIndexHeatMaps } from "../../hooks/useIndexHeatMap"
 import { constituentIndexMaps } from "../../utils/IndexMappings"
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false })
 
 const MoversSection = ({ moverData, data }) => {
+  const [market, setMarket] = useState("us")
+  const payload = moverData?.[market] ?? null
   const [indexHeatMapValue, setIndexHeatMapValue] = useState(constituentIndexMaps[0].value)
   const [indexHeatMapLabel, setIndexHeatMapLabel] = useState(constituentIndexMaps[0].label)
   const {
@@ -25,39 +29,27 @@ const MoversSection = ({ moverData, data }) => {
           <p className="subtitle text-primary">{data.movers.subTitle}</p>
           <h2 className="mb-5">{data.movers.gainers}</h2>
         </div>
-        <Swiper
-          className="swiper-container-mx-negative pt-1 pb-5"
-          wrapperClasses="dark-overlay"
-          moverReturns
-          perView={1}
-          md={2}
-          lg={3}
-          xl={4}
-          data={moverData?.gainers}
-          loop
-          speed={1000}
-          pagination
-          autoplay={{ delay: 5000 }}
-        />
-      </Container>
-      <Container>
-        <div className="text-center pb-lg-4">
-          <h2 className="mb-5">{data.movers.losers}</h2>
+        <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
+          <ButtonGroup aria-label="Market">
+            {MARKETS.map((m) => (
+              <Button
+                key={m.value}
+                variant={market === m.value ? "primary" : "outline-primary"}
+                onClick={() => setMarket(m.value)}
+              >
+                {m.label}
+              </Button>
+            ))}
+          </ButtonGroup>
+          <span className="text-muted">{payload ? fmtSessionLabel(payload) : ""}</span>
+          <Link href="/movers">See past days &rarr;</Link>
         </div>
-        <Swiper
-          className="swiper-container-mx-negative pt-1 pb-5"
-          wrapperClasses="dark-overlay"
-          moverReturns
-          perView={1}
-          md={2}
-          lg={3}
-          xl={4}
-          data={moverData?.losers}
-          loop
-          speed={1000}
-          pagination
-          autoplay={{ delay: 5000 }}
-        />
+        {payload ? (
+          <MoversBoard payload={payload} n={5} market={market} />
+        ) : (
+          <p className="text-center text-muted">Movers are unavailable right now.</p>
+        )}
+        <p className="text-muted small text-center mb-0">{NO_REASON_COPY}</p>
       </Container>
       <Container fluid>
         <div className="text-center">
