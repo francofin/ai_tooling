@@ -8,7 +8,7 @@ Defined in `backend/fintank_backend/settings.py` (`CELERY_BEAT_SCHEDULE`). Produ
 
 | Entry | Schedule |
 |---|---|
-| `refresh_movers` | every 15 min, 13:00-21:59 UTC, Mon-Fri |
+| `refresh_movers` | every 15 min, 13:00-21:45 UTC (hour 13-21, minute */15), Mon-Fri |
 | `weekly_movers` | Sunday 12:00 UTC |
 
 ### The 15-minute tick
