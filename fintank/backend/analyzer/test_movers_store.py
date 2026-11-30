@@ -37,6 +37,7 @@ class FakeFS:
         self.files = {}
         self.written = []
         self.ls_calls = []
+        self.invalidated = []
 
     def open(self, path, mode="rb"):
         if mode == "wb":
@@ -45,6 +46,14 @@ class FakeFS:
         if path not in self.files:
             raise FileNotFoundError(path)
         return io.BytesIO(self.files[path])
+
+    def cat_file(self, path):
+        if path not in self.files:
+            raise FileNotFoundError(path)
+        return self.files[path]
+
+    def invalidate_cache(self, path=None):
+        self.invalidated.append(path)
 
     def exists(self, path):
         return path in self.files
@@ -56,6 +65,25 @@ class FakeFS:
         if not out:
             raise FileNotFoundError(prefix)
         return ["thetradingfloor/" + p for p in out]
+
+
+class StaleListingFS(FakeFS):
+    """Like s3fs in a second process: open() goes through a listing taken earlier, so it misses files
+    written since and reads only the size recorded then. cat_file is a direct GET."""
+
+    def __init__(self):
+        super().__init__()
+        self.listed = {}
+
+    def snapshot(self):
+        self.listed = {p: len(b) for p, b in self.files.items()}
+
+    def open(self, path, mode="rb"):
+        if mode == "wb":
+            return super().open(path, mode)
+        if path not in self.listed:
+            raise FileNotFoundError(path)
+        return io.BytesIO(self.files[path][:self.listed[path]])
 
 
 def _row(symbol, market, change=1.5):
@@ -140,9 +168,31 @@ class MoversStoreTests(SimpleTestCase):
             self.assertTrue(p.startswith("s3://thetradingfloor/movers/"), p)
 
     def test_read_error_raises_unavailable(self):
-        self.fs.open = lambda *a, **k: (_ for _ in ()).throw(PermissionError("denied"))
+        self.fs.cat_file = lambda *a, **k: (_ for _ in ()).throw(PermissionError("denied"))
         with self.assertRaises(store.MoversUnavailable):
             store.read_daily(DAY)
+
+    def test_daily_dates_drops_the_s3fs_listing_cache(self):
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        store.daily_dates()
+        self.assertEqual(self.fs.invalidated, [ROOT + "movers/daily/"])
+
+    def test_corrupt_daily_file_raises_unavailable(self):
+        self.fs.files[ROOT + "movers/daily/2026-11-27.parquet"] = b"PAR1 truncated"
+        with self.assertRaises(store.MoversUnavailable):
+            store.read_daily(DAY)
+
+    def test_corrupt_by_stock_file_raises_unavailable(self):
+        path = f"{ROOT}{store.BY_STOCK_PREFIX}{store.bucket_of('AAPL'):02d}.parquet"
+        self.fs.files[path] = b"not parquet"
+        with self.assertRaises(store.MoversUnavailable):
+            store.read_by_stock("AAPL")
+
+    def test_bad_built_marker_raises_unavailable(self):
+        for raw in (b"{not json", b"{}", b'{"built_through": "soon"}'):
+            self.fs.files[ROOT + store.META_KEY] = raw
+            with self.assertRaises(store.MoversUnavailable, msg=raw):
+                store.built_through()
 
     def test_live_roundtrip(self):
         self.assertIsNone(store.get_live("us"))
@@ -150,3 +200,34 @@ class MoversStoreTests(SimpleTestCase):
         self.assertEqual(store.get_live("us"), {"gainers": [1, 2]})
         self.assertIsNone(store.get_live("tsx"))
         self.assertEqual(store.live_key("us"), "home:movers:us:v1")
+
+
+@override_settings(CACHES=LOCMEM_CACHE)
+class StaleListingTests(SimpleTestCase):
+    """A gunicorn worker or the Celery worker whose s3fs listing predates the latest writes."""
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.fs = StaleListingFS()
+        patcher = mock.patch.object(store, "data_getter", SimpleNamespace(fs=self.fs))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_file_written_after_the_listing_is_read(self):
+        self.fs.snapshot()
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        self.assertEqual(list(store.read_daily(DAY)["symbol"]), ["AAPL"])
+
+    def test_rewritten_file_is_read_in_full(self):
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        self.fs.snapshot()
+        store.write_daily_market(DAY, "tsx", [_row(f"S{i}.TO", "tsx") for i in range(50)], "fmp")
+        df = store.read_daily(DAY)
+        self.assertEqual(len(df), 51)
+
+    def test_merge_keeps_the_other_market_written_after_the_listing(self):
+        self.fs.snapshot()
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        store.write_daily_market(DAY, "tsx", [_row("RY.TO", "tsx")], "fmp")
+        self.assertEqual(set(store.read_daily(DAY)["market"]), {"us", "tsx"})

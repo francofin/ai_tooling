@@ -10,6 +10,7 @@ import json
 from datetime import date
 
 import pandas as pd
+import pyarrow as pa
 import requests
 from django.core.cache import cache
 
@@ -34,6 +35,8 @@ DAILY_COLUMNS = ["date", "market", "size", "symbol", "name", "close", "prev_clos
                  "rank_gain", "rank_loss", "source"]
 
 _READ_ERRORS = (requests.RequestException, ValueError, OSError)
+# A file that was read but does not parse (truncated or corrupt parquet, bad marker JSON).
+_PARSE_ERRORS = (pa.ArrowException, ValueError, KeyError, TypeError)
 
 
 class MoversUnavailable(Exception):
@@ -45,10 +48,13 @@ def bucket_of(symbol):
 
 
 def _read_bytes(key):
-    """File bytes, None if the file does not exist."""
+    """File bytes, None if the file does not exist.
+
+    cat_file is a plain GET. fs.open would go through info(), which s3fs answers from its in-process
+    listing cache: in a process that listed before the latest write it would report a new file as
+    missing or read a rewritten file only up to its old size."""
     try:
-        with data_getter.fs.open(BUCKET_URL + key) as f:
-            return f.read()
+        return data_getter.fs.cat_file(BUCKET_URL + key)
     except FileNotFoundError:
         return None
     except _READ_ERRORS as exc:
@@ -74,9 +80,17 @@ def _by_stock_key(bucket):
     return f"{BY_STOCK_PREFIX}{bucket:02d}.parquet"
 
 
+def _from_parquet(raw, key):
+    try:
+        return pd.read_parquet(io.BytesIO(raw))
+    except _PARSE_ERRORS as exc:
+        raise MoversUnavailable(f"could not parse {key}") from exc
+
+
 def read_daily(day):
-    raw = _read_bytes(_daily_key(day))
-    return None if raw is None else pd.read_parquet(io.BytesIO(raw))
+    key = _daily_key(day)
+    raw = _read_bytes(key)
+    return None if raw is None else _from_parquet(raw, key)
 
 
 def write_daily_market(day, market, rows, source):
@@ -92,8 +106,8 @@ def write_daily_market(day, market, rows, source):
 
 
 def daily_dates():
-    """Sorted dates of the daily files. The S3 listing is refreshed (s3fs would otherwise serve its
-    in-process listing cache forever) and kept in the Django cache for DATES_TTL."""
+    """Sorted dates of the daily files. The S3 listing is refreshed and then dropped from s3fs's
+    in-process cache, so the listing lives only in the Django cache (DATES_TTL), shared by all processes."""
     cached = cache.get(DATES_KEY)
     if cached is not None:
         return [date.fromisoformat(d) for d in cached]
@@ -103,6 +117,8 @@ def daily_dates():
         paths = []
     except _READ_ERRORS as exc:
         raise MoversUnavailable("could not list daily files") from exc
+    finally:
+        data_getter.fs.invalidate_cache(BUCKET_URL + DAILY_PREFIX)
     days = []
     for path in paths:
         name = str(path).rsplit("/", 1)[-1]
@@ -126,10 +142,11 @@ def write_by_stock(df, built_through):
 
 
 def read_by_stock(symbol):
-    raw = _read_bytes(_by_stock_key(bucket_of(symbol)))
+    key = _by_stock_key(bucket_of(symbol))
+    raw = _read_bytes(key)
     if raw is None:
         return pd.DataFrame(columns=DAILY_COLUMNS)
-    df = pd.read_parquet(io.BytesIO(raw))
+    df = _from_parquet(raw, key)
     return df[df["symbol"] == symbol].reset_index(drop=True)
 
 
@@ -137,7 +154,10 @@ def built_through():
     raw = _read_bytes(META_KEY)
     if raw is None:
         return None
-    return date.fromisoformat(json.loads(raw)["built_through"])
+    try:
+        return date.fromisoformat(json.loads(raw)["built_through"])
+    except _PARSE_ERRORS as exc:
+        raise MoversUnavailable(f"could not parse {META_KEY}") from exc
 
 
 def live_key(market):
