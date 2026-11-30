@@ -3,6 +3,8 @@ from .analyzer_utils.CorePerformanceTools import (get_biggest_gainers_and_losers
                                                   get_sector_performance_snapshot, get_company_profiles, get_universe_constituents_returns, get_etf_performance, get_crypto_performance,
                                                   get_all_universe_profiles, get_economic_data)
 from .analyzer_utils.market_hours import is_market_open_now
+from .analyzer_utils.movers_jobs import tick as movers_tick
+from django.utils import timezone
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=10)
 def update_index_performance(self):
@@ -65,6 +67,11 @@ def update_universe_constituent_performance(self):
     if not is_market_open_now():
         return "Market closed – skipping update"
     return get_universe_constituents_returns()
+
+# No autoretry: a retry could run after the close and write a later quote as the close.
+@shared_task
+def refresh_movers():
+    return movers_tick(timezone.now())
 
 # web:    gunicorn project.wsgi
 # worker: celery -A project worker -l info

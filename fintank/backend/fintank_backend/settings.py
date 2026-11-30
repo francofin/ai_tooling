@@ -171,6 +171,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "analyzer.tasks.update_economic_data",
         "schedule": crontab(hour=20, minute=0),
     },
+    # Market movers: 13:00-21:45 UTC covers 09:30-16:30 ET in both EST and EDT
+    # (the close tick at 16:30 ET is 20:30 UTC in EDT, 21:30 UTC in EST).
+    "refresh_movers": {
+        "task": "analyzer.tasks.refresh_movers",
+        "schedule": crontab(minute="*/15", hour="13-21", day_of_week="1-5"),
+    },
 }
 
 # Database
