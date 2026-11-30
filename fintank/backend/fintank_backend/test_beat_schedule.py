@@ -24,3 +24,11 @@ class BeatScheduleTests(SimpleTestCase):
         self.assertEqual(entry["schedule"].hour, set(range(13, 22)))
         self.assertEqual(entry["schedule"].minute, {0, 15, 30, 45})
         self.assertEqual(entry["schedule"].day_of_week, {1, 2, 3, 4, 5})
+
+    def test_beat_weekly_entry(self):
+        entry = settings.CELERY_BEAT_SCHEDULE["weekly_movers"]
+        self.assertEqual(entry["task"], "analyzer.tasks.weekly_movers")
+        self.assertEqual(entry["schedule"], crontab(minute=0, hour=12, day_of_week=0))
+        self.assertEqual(entry["schedule"].day_of_week, {0})  # Sunday, 12:00 UTC
+        self.assertEqual(entry["schedule"].hour, {12})
+        self.assertEqual(entry["schedule"].minute, {0})

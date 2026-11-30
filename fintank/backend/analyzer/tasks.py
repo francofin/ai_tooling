@@ -3,7 +3,7 @@ from .analyzer_utils.CorePerformanceTools import (get_biggest_gainers_and_losers
                                                   get_sector_performance_snapshot, get_company_profiles, get_universe_constituents_returns, get_etf_performance, get_crypto_performance,
                                                   get_all_universe_profiles, get_economic_data)
 from .analyzer_utils.market_hours import is_market_open_now
-from .analyzer_utils.movers_jobs import tick as movers_tick
+from .analyzer_utils.movers_jobs import LOCAL_TZ as MOVERS_TZ, tick as movers_tick, weekly as movers_weekly
 from django.utils import timezone
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=10)
@@ -72,6 +72,11 @@ def update_universe_constituent_performance(self):
 @shared_task
 def refresh_movers():
     return movers_tick(timezone.now())
+
+# No autoretry: a retry would reread hundreds of price files; next Sunday fills whatever this one missed.
+@shared_task
+def weekly_movers():
+    return movers_weekly(timezone.now().astimezone(MOVERS_TZ["us"]).date())
 
 # web:    gunicorn project.wsgi
 # worker: celery -A project worker -l info

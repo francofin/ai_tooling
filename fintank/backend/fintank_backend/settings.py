@@ -177,6 +177,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "analyzer.tasks.refresh_movers",
         "schedule": crontab(minute="*/15", hour="13-21", day_of_week="1-5"),
     },
+    # Sunday 12:00 UTC: fill missed days in the last 30 trading days from the price
+    # parquets, then rebuild the by-stock files. No FMP calls.
+    "weekly_movers": {
+        "task": "analyzer.tasks.weekly_movers",
+        "schedule": crontab(minute=0, hour=12, day_of_week=0),
+    },
 }
 
 # Database
