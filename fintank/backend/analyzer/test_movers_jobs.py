@@ -107,13 +107,16 @@ class TickTests(SimpleTestCase):
         self.assertEqual(set(df["market"]), {"us"})
 
     def test_failed_check_skips_write(self):
+        intraday = {"market": "us", "session_date": "2026-11-30", "as_of": "2026-11-30T20:45:00+00:00",
+                    "is_open": True, "lists": {"large": {"gainers": [{"symbol": "AAPL"}], "losers": []}}}
+        store.put_live("us", intraday)
         with self.assertLogs(jobs.log, level="ERROR") as logs:
             result, _ = self._tick(_et(2026, 11, 30, 16, 30), keep=0.5)
         self.assertTrue(result["us"].startswith("closed-skipped:"))
         self.assertIn("coverage", result["us"])
         self.assertIn("coverage", "\n".join(logs.output))
         self.assertEqual(self.fs.written, [])
-        self.assertIsNone(store.get_live("us"))
+        self.assertEqual(store.get_live("us"), dict(intraday, is_open=False))
 
     def test_one_market_failure_does_not_stop_the_other(self):
         now = _et(2026, 11, 30, 14, 0)

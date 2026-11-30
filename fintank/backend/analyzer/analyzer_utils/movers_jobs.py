@@ -10,7 +10,7 @@ from utils.fmp_stable import batch_quotes
 from .CorePerformanceTools import data_getter
 from .market_hours import MARKETS, market_session
 from .movers_core import LISTS, TOP_HOME, build_universe, check_close, quote_to_row, rank, top_lists
-from .movers_store import put_live, read_daily, write_daily_market
+from .movers_store import get_live, put_live, read_daily, write_daily_market
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +83,10 @@ def _tick_market(market, now: datetime) -> str:
         reasons = check_close(rows, universe_size)
         if reasons:
             log.error("movers close for %s %s held back: %s", market, today, "; ".join(reasons))
+            live = get_live(market)
+            if live:  # keep the last lists and as_of, but stop calling the market open
+                live["is_open"] = False
+                put_live(market, live)
             return "closed-skipped:" + "; ".join(reasons)
         write_daily_market(today, market, rows, source="quotes")
         put_live(market, _payload(market, today, now, False, rows))
