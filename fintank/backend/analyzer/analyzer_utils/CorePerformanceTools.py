@@ -399,30 +399,6 @@ def get_universe_constituents_returns():
         )
     return "ok"
 
-def get_biggest_gainers_and_losers():
-    top_gainers_url = f"https://financialmodelingprep.com/stable/biggest-gainers?apikey={fmp_api}"
-    top_losers_url = f"https://financialmodelingprep.com/stable/biggest-losers?apikey={fmp_api}"
-    gainers_response = requests.get(top_gainers_url, timeout=10)
-    gainers_response.raise_for_status()
-    losers_response = requests.get(top_losers_url, timeout=10)
-    losers_response.raise_for_status()
-    gainers_data = gainers_response.json()
-    losers_data = losers_response.json()
-    context = {
-        "gainers": gainers_data,
-        "losers": losers_data,
-        "last_updated": timezone.now().isoformat(),
-        "market_open": is_market_open_now(),
-        }
-    
-    compressed = gzip.compress(json.dumps(context).encode("utf-8"))
-    cache.set(
-        "home:gainers_losers:v1",
-        compressed,
-        timeout=86400  # 24 hours
-    )
-    return context
-
 def get_universe_profiles(universe: str):
     constituents = data_getter.get_index_constituents(universe)
     symbol_key = 'symbol' if universe == 'etfs' else 'asset'

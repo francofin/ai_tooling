@@ -54,3 +54,61 @@ def get_effective_market_date():
     # Last trading day before now
     last_trading_day = schedule.index[-1].date()
     return last_trading_day
+
+# ---------------------------------------------------------------------------
+# Per-market trading sessions (US = NYSE, TSX)
+# ---------------------------------------------------------------------------
+MARKETS = ("us", "tsx")
+_CALENDARS = {"us": NYSE, "tsx": mcal.get_calendar("TSX")}
+_SEARCH_DAYS = 14
+
+
+def _calendar(market):
+    try:
+        return _CALENDARS[market]
+    except KeyError:
+        raise ValueError(f"Unknown market {market!r}; expected one of {MARKETS}")
+
+
+def market_session(market, day):
+    """(open, close) as aware datetimes for `day`, or None on a non-trading day."""
+    schedule = _calendar(market).schedule(start_date=day, end_date=day)
+    if schedule.empty:
+        return None
+    row = schedule.iloc[0]
+    return row["market_open"].to_pydatetime(), row["market_close"].to_pydatetime()
+
+
+def trading_days(market, start, end):
+    """Trading days between start and end, inclusive."""
+    if end < start:
+        return []
+    days = _calendar(market).valid_days(start_date=start, end_date=end)
+    return [d.date() for d in days]
+
+
+def previous_trading_day(market, day):
+    """Latest trading day strictly before `day`."""
+    days = trading_days(market, day - timedelta(days=_SEARCH_DAYS), day - timedelta(days=1))
+    if not days:
+        raise RuntimeError(f"No {market} trading day found before {day}")
+    return days[-1]
+
+
+def next_trading_day(market, day):
+    """Earliest trading day strictly after `day`."""
+    days = trading_days(market, day + timedelta(days=1), day + timedelta(days=_SEARCH_DAYS))
+    if not days:
+        raise RuntimeError(f"No {market} trading day found after {day}")
+    return days[0]
+
+
+def last_session_date(market, now):
+    """Today if a session opened today and now >= open, else the previous trading day."""
+    local_tz = NY_TZ if market == "us" else ZoneInfo("America/Toronto")
+    local_now = now.astimezone(local_tz)
+    today = local_now.date()
+    session = market_session(market, today)
+    if session is not None and local_now >= session[0]:
+        return today
+    return previous_trading_day(market, today)

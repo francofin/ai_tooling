@@ -17,12 +17,15 @@ const fetcher = async (url) => {
 }
 
 export async function getServerSideProps() {
-  let moverData = null
-  try {
-    moverData = await fetcher(
-      `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/gainers-losers/`
-    )
-  } catch (_) {}
+  const base = process.env.NEXT_PUBLIC_FINTANK_API_URL
+  const [us, tsx] = await Promise.allSettled([
+    fetcher(`${base}/movers/today/?market=us`),
+    fetcher(`${base}/movers/today/?market=tsx`),
+  ])
+  const moverData = {
+    us: us.status === "fulfilled" ? us.value ?? null : null,
+    tsx: tsx.status === "fulfilled" ? tsx.value ?? null : null,
+  }
 
   let responseNews = []
   try {
@@ -68,7 +71,7 @@ const Index = ({ moverData, responseNews }) => {
       </div>
       <IndexChartsSection />
       <SectorPerformanceSection />
-      {moverData?.gainers && <MoversSection moverData={moverData} data={data} />}
+      <MoversSection moverData={moverData} data={data} />
       <NewsSection articles={filteredArticles} data={data} />
       <JumbotronSection data={data} />
     </React.Fragment>
