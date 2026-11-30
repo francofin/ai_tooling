@@ -39,7 +39,7 @@ Run from `backend/` as `python manage.py movers ...`:
 - `movers/by_stock/{00..63}.parquet`, `movers/by_stock/_built.json`
 - Source prices: `stock_data/stock_prices/daily/{SYMBOL}_prices.parquet`
 
-IAM: the web server's IAM user needs `s3:PutObject` on `thetradingfloor/movers/*`. Reads are already allowed.
+IAM: the web server's IAM user needs `s3:PutObject` on `thetradingfloor/movers/*` (statement `WriteMovers` in `deploy/iam-django-policy.json`; apply it to the live user before the backfill). Reads are already allowed.
 
 ## Endpoints and caches
 
