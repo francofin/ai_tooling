@@ -776,16 +776,25 @@ def _movers_has_rows(df, market):
 
 
 def _movers_latest(market, dates, live):
-    """Latest of the live session date and the latest daily file with the market's rows."""
-    from .analyzer_utils.movers_store import read_daily
-    latest = date.fromisoformat(live["session_date"]) if live else None
-    for day in reversed(dates):
-        if latest is not None and day <= latest:
-            break
-        if _movers_has_rows(read_daily(day), market):
-            latest = day
-            break
-    return latest
+    """Latest of the live session date and the latest daily file with the market's rows.
+
+    The file-derived part is cached for movers_store.LATEST_TTL (write_daily_market clears it)."""
+    from .analyzer_utils.movers_store import LATEST_TTL, latest_key, read_daily
+    cached = cache.get(latest_key(market))
+    if cached is None:
+        cached = ""
+        for day in reversed(dates):
+            if _movers_has_rows(read_daily(day), market):
+                cached = day.isoformat()
+                break
+        cache.set(latest_key(market), cached, timeout=LATEST_TTL)
+    candidates = [date.fromisoformat(d) for d in (cached, live["session_date"] if live else None) if d]
+    return max(candidates, default=None)
+
+
+def _movers_top_home(lists):
+    from .analyzer_utils.movers_core import TOP_HOME
+    return {size: {k: v[:TOP_HOME] for k, v in sides.items()} for size, sides in lists.items()}
 
 
 def _movers_error(exc, name):
@@ -806,7 +815,7 @@ def get_movers_today(request):
         market = _movers_market(request)
         live = store.get_live(market)
         if live is not None:
-            return Response(live, status=status.HTTP_200_OK)
+            return Response(dict(live, lists=_movers_top_home(live["lists"])), status=status.HTTP_200_OK)
         for day in reversed(store.daily_dates()):
             df = store.read_daily(day)
             if _movers_has_rows(df, market):

@@ -21,6 +21,15 @@ BY_STOCK_PREFIX = "movers/by_stock/"
 META_KEY = BY_STOCK_PREFIX + "_built.json"
 BUCKETS = 64
 LIVE_TTL = 7 * 24 * 3600
+DATES_KEY = "movers:dates"
+DATES_TTL = 300
+LATEST_TTL = 300
+
+
+def latest_key(market):
+    return f"movers:latest:{market}"
+
+
 DAILY_COLUMNS = ["date", "market", "size", "symbol", "name", "close", "prev_close", "change_pct", "volume",
                  "rank_gain", "rank_loss", "source"]
 
@@ -79,13 +88,19 @@ def write_daily_market(day, market, rows, source):
         kept = existing[existing["market"] != market]
         new = pd.concat([kept, new], ignore_index=True) if len(kept) else new
     _write_bytes(_daily_key(day), _to_parquet(new[DAILY_COLUMNS]))
+    cache.delete_many([DATES_KEY, latest_key("us"), latest_key("tsx")])
 
 
 def daily_dates():
+    """Sorted dates of the daily files. The S3 listing is refreshed (s3fs would otherwise serve its
+    in-process listing cache forever) and kept in the Django cache for DATES_TTL."""
+    cached = cache.get(DATES_KEY)
+    if cached is not None:
+        return [date.fromisoformat(d) for d in cached]
     try:
-        paths = data_getter.fs.ls(BUCKET_URL + DAILY_PREFIX)
+        paths = data_getter.fs.ls(BUCKET_URL + DAILY_PREFIX, refresh=True)
     except FileNotFoundError:
-        return []
+        paths = []
     except _READ_ERRORS as exc:
         raise MoversUnavailable("could not list daily files") from exc
     days = []
@@ -97,7 +112,9 @@ def daily_dates():
             days.append(date.fromisoformat(name.removesuffix(".parquet")))
         except ValueError:
             continue
-    return sorted(days)
+    days.sort()
+    cache.set(DATES_KEY, [d.isoformat() for d in days], timeout=DATES_TTL)
+    return days
 
 
 def write_by_stock(df, built_through):

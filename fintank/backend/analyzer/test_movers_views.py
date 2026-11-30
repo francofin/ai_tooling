@@ -86,6 +86,34 @@ class MoversViewTests(SimpleTestCase):
         self.assertEqual(r.status_code, 503)
         self.assertEqual(r.json(), {"detail": "Movers are temporarily unavailable."})
 
+    def test_today_slices_to_ten(self):
+        live = self.live_payload()
+        live["lists"]["large"]["gainers"] = [_row(f"S{i}", 30.0 - i) for i in range(20)]
+        self.use(live={"us": live})
+        body = self.client.get("/api/movers/today/?market=us").json()
+        self.assertEqual(len(body["lists"]["large"]["gainers"]), 10)
+        self.assertEqual(body["lists"]["large"]["gainers"][0]["symbol"], "S0")
+
+    def test_today_file_fallback_slices_to_ten(self):
+        self.use(daily={FRI: _daily(FRI, [_row(f"S{i}", 1.0 + i) for i in range(15)])})
+        body = self.client.get("/api/movers/today/?market=us").json()
+        self.assertEqual(len(body["lists"]["large"]["gainers"]), 10)
+
+    def test_day_from_live_serves_twenty(self):
+        live = self.live_payload()
+        live["lists"]["large"]["gainers"] = [_row(f"S{i}", 30.0 - i) for i in range(20)]
+        self.use(live={"us": live})
+        body = self.client.get("/api/movers/day/?market=us").json()
+        self.assertEqual(len(body["lists"]["large"]["gainers"]), 20)
+
+    def test_cached_past_day_reads_no_parquet(self):
+        fake = self.use(daily={THU: _daily(THU, [_row("AAA", 1.0)]), FRI: _daily(FRI, [_row("AAA", 2.0)])})
+        url = "/api/movers/day/?market=us&date=2026-11-25"
+        first = self.client.get(url).json()
+        reads = mock.Mock(side_effect=AssertionError("read_daily on cache hit"))
+        with mock.patch.object(store, "read_daily", reads):
+            self.assertEqual(self.client.get(url).json(), first)
+
     def test_day_shape_and_neighbours(self):
         self.use(daily={THU: _daily(THU, [_row("AAA", 1.0)]), FRI: _daily(FRI, [_row("AAA", 2.0)])})
         body = self.client.get("/api/movers/day/?market=us&date=2026-11-25").json()

@@ -36,6 +36,7 @@ class FakeFS:
     def __init__(self):
         self.files = {}
         self.written = []
+        self.ls_calls = []
 
     def open(self, path, mode="rb"):
         if mode == "wb":
@@ -48,7 +49,8 @@ class FakeFS:
     def exists(self, path):
         return path in self.files
 
-    def ls(self, prefix, detail=False):
+    def ls(self, prefix, detail=False, refresh=False):
+        self.ls_calls.append(refresh)
         prefix = prefix.rstrip("/") + "/"
         out = [p.removeprefix(ROOT) for p in self.files if p.startswith(prefix)]
         if not out:
@@ -93,6 +95,23 @@ class MoversStoreTests(SimpleTestCase):
             store.write_daily_market(d, "us", [_row("AAPL", "us")], "fmp")
         self.fs.files[ROOT + "movers/daily/notes.txt"] = b"x"
         self.assertEqual(store.daily_dates(), [date(2026, 11, 25), date(2026, 11, 26), date(2026, 11, 27)])
+
+    def test_daily_dates_lists_with_refresh_and_caches(self):
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        self.assertEqual(store.daily_dates(), [DAY])
+        self.assertEqual(store.daily_dates(), [DAY])
+        self.assertEqual(self.fs.ls_calls, [True])
+
+    def test_write_daily_market_invalidates_cached_dates_and_latest(self):
+        store.write_daily_market(DAY, "us", [_row("AAPL", "us")], "fmp")
+        self.assertEqual(store.daily_dates(), [DAY])
+        for key in ("movers:latest:us", "movers:latest:tsx"):
+            cache.set(key, "stale", 300)
+        nxt = date(2026, 11, 30)
+        store.write_daily_market(nxt, "us", [_row("AAPL", "us")], "fmp")
+        self.assertEqual(store.daily_dates(), [DAY, nxt])
+        self.assertIsNone(cache.get("movers:latest:us"))
+        self.assertIsNone(cache.get("movers:latest:tsx"))
 
     def test_by_stock_roundtrip_and_bucket(self):
         df = pd.DataFrame([{**_row("RY.TO", "tsx"), "date": "2026-11-27", "source": "fmp"},

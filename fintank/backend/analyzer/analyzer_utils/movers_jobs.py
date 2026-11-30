@@ -14,7 +14,7 @@ from utils.fmp_stable import batch_quotes
 
 from .CorePerformanceTools import data_getter
 from .market_hours import MARKETS, market_session, previous_trading_day, trading_days
-from .movers_core import (LISTS, PRICE_FLOOR, TOP_HOME, build_universe, check_backfill, check_close,
+from .movers_core import (LISTS, PRICE_FLOOR, TOP_DAY, build_universe, check_backfill, check_close,
                           quote_to_row, rank, top_lists)
 from .movers_store import (BUCKET_URL, daily_dates, get_live, put_live, read_daily, write_by_stock,
                            write_daily_market)
@@ -76,7 +76,7 @@ def _ranked_rows(market, today, tz):
 def _payload(market, today, now, is_open, rows):
     return {"market": market, "session_date": today.isoformat(),
             "as_of": now.astimezone(dt_timezone.utc).isoformat(), "is_open": is_open,
-            "lists": top_lists(rows, TOP_HOME)}
+            "lists": top_lists(rows, TOP_DAY)}
 
 
 def _tick_market(market, now: datetime) -> str:
