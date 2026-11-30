@@ -27,7 +27,7 @@ const MoversSection = ({ moverData, data }) => {
       <Container>
         <div className="text-center pb-lg-4">
           <p className="subtitle text-primary">{data.movers.subTitle}</p>
-          <h2 className="mb-5">{data.movers.gainers}</h2>
+          <h2 className="mb-5">{data.movers.title}</h2>
         </div>
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
           <ButtonGroup aria-label="Market">
@@ -45,7 +45,7 @@ const MoversSection = ({ moverData, data }) => {
           <Link href="/movers">See past days &rarr;</Link>
         </div>
         {payload ? (
-          <MoversBoard payload={payload} n={5} market={market} />
+          <MoversBoard payload={payload} n={10} market={market} />
         ) : (
           <p className="text-center text-muted">Movers are unavailable right now.</p>
         )}

@@ -91,6 +91,7 @@
         ]
     },
     "movers": {
+        "title": "Today's Biggest Movers",
         "subTitle":"Days Top Movers and Losers",
         "gainers": "Top Gainers in Markets",
         "losers": "Biggest Losers today",
