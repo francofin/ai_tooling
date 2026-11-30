@@ -852,11 +852,14 @@ def get_movers_day(request):
             source = df.loc[df["market"] == market, "source"].iloc[0]
             body = {"market": market, "date": day.isoformat(),
                     "source": None if pd.isna(source) else str(source),
+                    "is_open": False, "as_of": None,
                     "lists": top_lists(_movers_items(df, market), TOP_DAY)}
             if day < _today():
                 cache.set(cache_key, body, timeout=MOVERS_DAY_TTL)
         elif live is not None and live["session_date"] == day.isoformat():
-            body = {"market": market, "date": day.isoformat(), "source": "live", "lists": live["lists"]}
+            # Intraday lists: is_open and as_of let the page say "Updated hh:mm ET", not "Close".
+            body = {"market": market, "date": day.isoformat(), "source": "live",
+                    "is_open": bool(live.get("is_open")), "as_of": live.get("as_of"), "lists": live["lists"]}
         else:
             return Response({"detail": "No data for this day."}, status=status.HTTP_404_NOT_FOUND)
         prev, nxt = neighbours()

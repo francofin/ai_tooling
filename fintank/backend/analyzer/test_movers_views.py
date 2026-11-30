@@ -117,8 +117,9 @@ class MoversViewTests(SimpleTestCase):
     def test_day_shape_and_neighbours(self):
         self.use(daily={THU: _daily(THU, [_row("AAA", 1.0)]), FRI: _daily(FRI, [_row("AAA", 2.0)])})
         body = self.client.get("/api/movers/day/?market=us&date=2026-11-25").json()
-        self.assertEqual(set(body), {"market", "date", "source", "prev", "next", "lists"})
+        self.assertEqual(set(body), {"market", "date", "source", "is_open", "as_of", "prev", "next", "lists"})
         self.assertEqual((body["prev"], body["next"], body["source"]), ("2026-11-24", "2026-11-27", "close"))
+        self.assertEqual((body["is_open"], body["as_of"]), (False, None))
         item = body["lists"]["large"]["gainers"][0]
         self.assertIsNone(item["rank_loss"])
         self.assertEqual(item["rank_gain"], 1)
@@ -133,6 +134,7 @@ class MoversViewTests(SimpleTestCase):
         self.use(daily={FRI: _daily(FRI, [_row("AAA", 2.0)])}, live={"us": self.live_payload()})
         body = self.client.get("/api/movers/day/?market=us").json()
         self.assertEqual((body["date"], body["source"]), ("2026-11-30", "live"))
+        self.assertEqual((body["is_open"], body["as_of"]), (True, "2026-11-30T15:00:00+00:00"))
         self.assertEqual(body["prev"], "2026-11-27")
         self.assertEqual(self.client.get("/api/movers/day/?market=us&date=2026-11-30").json()["source"], "live")
 

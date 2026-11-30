@@ -48,6 +48,10 @@ describe('fmtSessionLabel', () => {
   it('reads date from the day endpoint', () => {
     assert.equal(fmtSessionLabel({ date: '2026-11-27' }), 'Close, Fri 27 Nov')
   })
+  it('labels a live day payload as an update, not the close', () => {
+    const p = { date: '2026-11-30', source: 'live', is_open: true, as_of: '2026-11-30T19:15:00Z' }
+    assert.equal(fmtSessionLabel(p), 'Updated 14:15 ET')
+  })
   it('falls back to the closed form when open without as_of', () => {
     const p = { is_open: true, as_of: null, session_date: '2026-11-27' }
     assert.equal(fmtSessionLabel(p), 'Close, Fri 27 Nov')
