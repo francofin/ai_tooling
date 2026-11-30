@@ -37,18 +37,27 @@ def _num(v) -> float | None:
     return f if math.isfinite(f) else None
 
 
+def _on_session(ts: float, session: date, tz: ZoneInfo) -> bool:
+    try:
+        return datetime.fromtimestamp(ts, tz).date() == session
+    except (OverflowError, OSError, ValueError):
+        return False
+
+
+def is_priced(q: dict, session: date, tz: ZoneInfo) -> bool:
+    """The quote has a usable price stamped on the session date (before the price floor and volume
+    filters): what the close coverage check counts."""
+    price, ts = _num(q.get("price")), _num(q.get("timestamp"))
+    return price is not None and price > 0 and ts is not None and _on_session(ts, session, tz)
+
+
 def quote_to_row(q: dict, member: dict, session: date, tz: ZoneInfo) -> dict | None:
     """Row for one FMP quote, or None if the sanity filter drops it."""
     price, pct = _num(q.get("price")), _num(q.get("changePercentage"))
     volume, ts = _num(q.get("volume")), _num(q.get("timestamp"))
     if price is None or pct is None or ts is None or volume is None:
         return None
-    if price < PRICE_FLOOR or volume <= 0:
-        return None
-    try:
-        if datetime.fromtimestamp(ts, tz).date() != session:
-            return None
-    except (OverflowError, OSError, ValueError):
+    if price < PRICE_FLOOR or volume <= 0 or not _on_session(ts, session, tz):
         return None
     return {"symbol": q.get("symbol"), "name": member["name"], "market": member["market"],
             "size": member["size"], "close": price, "prev_close": _num(q.get("previousClose")),
@@ -83,10 +92,13 @@ def top_lists(rows: list[dict], n: int) -> dict:
     return out
 
 
-def check_close(rows: list[dict], universe_size: int) -> list[str]:
-    """Reasons a close publish should be held back (empty = OK), for one market."""
+def check_close(rows: list[dict], priced: int, universe_size: int) -> list[str]:
+    """Reasons a close publish should be held back (empty = OK), for one market.
+
+    Coverage is `priced` (members with a session-dated quote, counted before the price floor and volume
+    filters) over the universe; the extreme-move check runs on the filtered rows."""
     reasons = []
-    coverage = len(rows) / universe_size if universe_size else 0.0
+    coverage = priced / universe_size if universe_size else 0.0
     if coverage < COVERAGE_MIN:
         reasons.append(f"coverage {coverage:.0%} below {COVERAGE_MIN:.0%}")
     extreme = sum(1 for r in rows if abs(r["change_pct"]) > EXTREME_PCT)

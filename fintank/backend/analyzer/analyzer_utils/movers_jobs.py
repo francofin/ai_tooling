@@ -15,7 +15,7 @@ from utils.fmp_stable import batch_quotes
 from .CorePerformanceTools import data_getter
 from .market_hours import MARKETS, market_session, previous_trading_day, trading_days
 from .movers_core import (LISTS, PRICE_FLOOR, TOP_DAY, build_universe, check_backfill, check_close,
-                          quote_to_row, rank, top_lists)
+                          is_priced, quote_to_row, rank, top_lists)
 from .movers_store import (BUCKET_URL, daily_dates, get_live, put_live, read_daily, write_by_stock,
                            write_daily_market)
 
@@ -60,17 +60,22 @@ def _has_rows(day, market) -> bool:
 
 
 def _ranked_rows(market, today, tz):
-    """(ranked rows that pass the sanity filter, number of the market's members)."""
+    """(ranked rows that pass the sanity filter, members priced for the session, number of members).
+
+    "Priced" is counted before the price floor and volume filters, so small caps under $2 count."""
     members = {s: m for s, m in load_universe(today).items() if m["market"] == market}
-    rows = []
+    rows, priced = [], set()
     for q in fetch_quotes(list(members)):
-        member = members.get(q.get("symbol"))
+        symbol = q.get("symbol")
+        member = members.get(symbol)
         if member is None:
             continue
+        if is_priced(q, today, tz):
+            priced.add(symbol)
         row = quote_to_row(q, member, today, tz)
         if row is not None:
             rows.append(row)
-    return rank(rows), len(members)
+    return rank(rows), len(priced), len(members)
 
 
 def _payload(market, today, now, is_open, rows):
@@ -87,7 +92,7 @@ def _tick_market(market, now: datetime) -> str:
         return "idle"
     open_, close = session
     if open_ <= now <= close:
-        rows, _ = _ranked_rows(market, today, tz)
+        rows, _, _ = _ranked_rows(market, today, tz)
         put_live(market, _payload(market, today, now, True, rows))
         return "live"
     if close + CLOSE_DELAY <= now <= close + CLOSE_WINDOW_END and not _has_rows(today, market):
@@ -97,8 +102,8 @@ def _tick_market(market, now: datetime) -> str:
 
 def close_market(market, day, now: datetime) -> str:
     """Write the day's close from quotes if the close checks pass; used by the tick and `movers close`."""
-    rows, universe_size = _ranked_rows(market, day, LOCAL_TZ[market])
-    reasons = check_close(rows, universe_size)
+    rows, priced, universe_size = _ranked_rows(market, day, LOCAL_TZ[market])
+    reasons = check_close(rows, priced, universe_size)
     if reasons:
         log.error("movers close for %s %s held back: %s", market, day, "; ".join(reasons))
         live = get_live(market)

@@ -13,7 +13,7 @@ Defined in `backend/fintank_backend/settings.py` (`CELERY_BEAT_SCHEDULE`). Produ
 
 ### The 15-minute tick
 - Refreshes the live lists while a market is open. Redis keys `home:movers:{us|tsx}:v1` hold the top 20; the homepage shows 10.
-- Writes `movers/daily/{date}.parquet` once per market, between close + 30 min and close + 120 min, after the checks pass (at least 90% of symbols priced, under 1% beyond +/-50%). If the checks fail, the Sunday task fills the day from price parquets.
+- Writes `movers/daily/{date}.parquet` once per market, between close + 30 min and close + 120 min, after the checks pass (at least 90% of the market's members with a quote dated that session, counted before the $2 floor and volume filters; under 1% of the kept rows beyond +/-50%). If the checks fail, the Sunday task fills the day from price parquets.
 
 ### The Sunday task
 - Gap-fills the last 30 trading days per market from `stock_data/stock_prices/daily/{SYMBOL}_prices.parquet`.

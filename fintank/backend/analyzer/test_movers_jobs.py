@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 from zoneinfo import ZoneInfo
@@ -25,12 +25,17 @@ def _et(y, m, d, hh, mm):
     return datetime(y, m, d, hh, mm, tzinfo=ET)
 
 
-def _quotes_at(when, keep=1.0):
-    """fetch_quotes stand-in: one valid quote per symbol, stamped `when`; keeps the first `keep` share."""
+def _quotes_at(when, keep=1.0, cheap=None, stale=None):
+    """fetch_quotes stand-in: one valid quote per symbol, stamped `when`; keeps the first `keep` share.
+    `cheap` prices that share of the kept quotes at 1.50 (under the floor); `stale` stamps that share
+    a day earlier."""
     def fetch(symbols):
         symbols = list(symbols)[: max(1, int(len(symbols) * keep))]
-        return [{"symbol": s, "price": 20.0 + i, "previousClose": 20.0, "changePercentage": (i % 5) - 2.0 + 0.5,
-                 "volume": 1000, "timestamp": int(when.timestamp()), "name": s}
+        n_cheap = int(len(symbols) * cheap) if cheap else 0
+        n_stale = int(len(symbols) * stale) if stale else 0
+        return [{"symbol": s, "price": 1.5 if i < n_cheap else 20.0 + i, "previousClose": 20.0,
+                 "changePercentage": (i % 5) - 2.0 + 0.5, "volume": 1000,
+                 "timestamp": int((when - timedelta(days=1) if i < n_stale else when).timestamp()), "name": s}
                 for i, s in enumerate(symbols)]
     return fetch
 
@@ -48,8 +53,8 @@ class TickTests(SimpleTestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def _tick(self, now, keep=1.0):
-        with mock.patch.object(jobs, "fetch_quotes", side_effect=_quotes_at(now, keep)) as fetch:
+    def _tick(self, now, keep=1.0, **kw):
+        with mock.patch.object(jobs, "fetch_quotes", side_effect=_quotes_at(now, keep, **kw)) as fetch:
             result = jobs.tick(now)
         return result, fetch
 
@@ -117,6 +122,20 @@ class TickTests(SimpleTestCase):
         self.assertIn("coverage", "\n".join(logs.output))
         self.assertEqual(self.fs.written, [])
         self.assertEqual(store.get_live("us"), dict(intraday, is_open=False))
+
+    def test_close_coverage_counts_priced_members_under_the_floor(self):
+        result, _ = self._tick(_et(2026, 11, 30, 16, 30), cheap=0.5)
+        self.assertEqual(result, {"us": "closed-written", "tsx": "closed-written"})
+        df = store.read_daily(datetime(2026, 11, 30).date())
+        self.assertEqual(len(df[df["market"] == "us"]), 4)
+        self.assertTrue((df["close"] >= 2.0).all())
+
+    def test_close_coverage_fails_on_stale_quotes(self):
+        with self.assertLogs(jobs.log, level="ERROR"):
+            result, _ = self._tick(_et(2026, 11, 30, 16, 30), stale=0.5)
+        self.assertIn("coverage", result["us"])
+        self.assertIn("coverage", result["tsx"])
+        self.assertEqual(self.fs.written, [])
 
     def test_one_market_failure_does_not_stop_the_other(self):
         now = _et(2026, 11, 30, 14, 0)

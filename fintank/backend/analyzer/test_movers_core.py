@@ -87,11 +87,27 @@ class RankingTests(SimpleTestCase):
 
 class CheckTests(SimpleTestCase):
     def test_check_close(self):
-        self.assertTrue(any("coverage" in r for r in mc.check_close([row(f"A{i}", 1.0) for i in range(89)], 100)))
+        rows = [row(f"A{i}", 1.0) for i in range(89)]
+        self.assertTrue(any("coverage" in r for r in mc.check_close(rows, 89, 100)))
         two = [row(f"A{i}", 1.0) for i in range(98)] + [row("X", 60.0), row("Y", 60.0)]
-        self.assertTrue(any("extreme" in r for r in mc.check_close(two, 100)))
+        self.assertTrue(any("extreme" in r for r in mc.check_close(two, 100, 100)))
         one = [row(f"A{i}", 1.0) for i in range(99)] + [row("X", 60.0)]
-        self.assertEqual(mc.check_close(one, 100), [])
+        self.assertEqual(mc.check_close(one, 100, 100), [])
+
+    def test_coverage_counts_priced_members_not_rows_past_the_floor(self):
+        # 60 rows above the floor, 35 more priced under C$2: 95 of 100 priced.
+        rows = [row(f"A{i}", 1.0) for i in range(60)]
+        self.assertEqual(mc.check_close(rows, 95, 100), [])
+        self.assertTrue(any("coverage" in r for r in mc.check_close(rows, 60, 100)))
+
+    def test_is_priced(self):
+        self.assertTrue(mc.is_priced(quote(price=1.2, volume=0), SESSION, ET))
+        self.assertTrue(mc.is_priced(quote(price="0.5"), SESSION, ET))
+        self.assertFalse(mc.is_priced(quote(timestamp=TS_PREV), SESSION, ET))
+        self.assertFalse(mc.is_priced(quote(price=None), SESSION, ET))
+        self.assertFalse(mc.is_priced(quote(price=0), SESSION, ET))
+        self.assertFalse(mc.is_priced(quote(price=float("nan")), SESSION, ET))
+        self.assertFalse(mc.is_priced(quote(timestamp="later"), SESSION, ET))
 
     def test_check_backfill_needs_50(self):
         self.assertEqual(len(mc.check_backfill([row(f"A{i}", 1.0) for i in range(49)])), 1)
