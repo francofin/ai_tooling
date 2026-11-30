@@ -99,6 +99,7 @@ class MoversStoreTests(SimpleTestCase):
                            {**_row("AAPL", "us"), "date": "2026-11-27", "source": "fmp"}])
         store.write_by_stock(df, DAY)
         self.assertEqual(store.built_through(), DAY)
+        self.assertIn(ROOT + "movers/by_stock/_built.json", self.fs.files)
         got = store.read_by_stock("RY.TO")
         self.assertEqual(list(got["symbol"]), ["RY.TO"])
         path = f"{ROOT}{store.BY_STOCK_PREFIX}{store.bucket_of('RY.TO'):02d}.parquet"

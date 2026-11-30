@@ -18,7 +18,7 @@ from .CorePerformanceTools import data_getter
 BUCKET_URL = "s3://thetradingfloor/"
 DAILY_PREFIX = "movers/daily/"
 BY_STOCK_PREFIX = "movers/by_stock/"
-META_KEY = BY_STOCK_PREFIX + "_meta.json"
+META_KEY = BY_STOCK_PREFIX + "_built.json"
 BUCKETS = 64
 LIVE_TTL = 7 * 24 * 3600
 DAILY_COLUMNS = ["date", "market", "size", "symbol", "name", "close", "prev_close", "change_pct", "volume",
