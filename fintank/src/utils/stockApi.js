@@ -115,3 +115,16 @@ export const fetchFundsHolding = (symbol, listed) =>
     `/funds-holding/${encodeURIComponent(symbol)}/?${new URLSearchParams(listed ? { listed } : {}).toString()}`,
     'funds holding',
   );
+
+// Market movers. `market` is "us" | "tsx"; `date` is YYYY-MM-DD (omit for the latest session).
+export const fetchMoversToday = (market) =>
+  request(`/movers/today/?${new URLSearchParams({ market }).toString()}`, 'movers today');
+
+export const fetchMoversDay = (date, market) =>
+  request(
+    `/movers/day/?${new URLSearchParams({ market, ...(date ? { date } : {}) }).toString()}`,
+    'movers day',
+  );
+
+export const fetchStockBiggestDays = (symbol) =>
+  request(`/movers/stock/${encodeURIComponent(symbol)}/`, 'biggest days');
