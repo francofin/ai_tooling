@@ -321,7 +321,8 @@ The same hazard is handled a second way in [StockCalculations.py](backend/utils/
 | `update_index_performance` | yes | — |
 | `update_etf_performance` | yes | — |
 | `update_crypto_performance` | yes | — |
-| `refresh_movers` (every 15 min, market hours) / `weekly_movers` (Sunday) | own market-hours guard | — |
+| `refresh_movers` | own market-hours guard | **every 15 min, 13:00–21:45 UTC Mon–Fri** |
+| `weekly_movers` | no | **Sun 12:00 UTC** |
 | `update_market_datasets` (index charts) | yes | — |
 | `update_sector_industry_snapshot` | yes | — |
 | `update_universe_constituent_performance` | yes | — |
@@ -331,7 +332,7 @@ The same hazard is handled a second way in [StockCalculations.py](backend/utils/
 | `update_economic_data` | no | **86400** |
 | `news.tasks.update_news_articles` | no | **86400** |
 
-Only three tasks have a static `CELERY_BEAT_SCHEDULE` entry — see [Gaps](#2-nine-of-twelve-celery-tasks-have-no-schedule-in-version-control).
+Only five tasks have a static `CELERY_BEAT_SCHEDULE` entry — see [Gaps](#2-nine-of-fourteen-celery-tasks-have-no-schedule-in-version-control).
 
 ---
 
@@ -429,9 +430,9 @@ For `/stock-profile/` and `/financial-statements/` the cutover is direct: both a
 
 `index_data/index_prices_v1/` is a genuine pending cutover of the same kind (v2 uploaded, reader unchanged), though there the v1 files are still being maintained.
 
-### 2. Nine of twelve Celery tasks have no schedule in version control
+### 2. Nine of fourteen Celery tasks have no schedule in version control
 
-`CELERY_BEAT_SCHEDULE` contains three entries. The other nine tasks — including every market-hours-gated quote refresh — are registered (if at all) as `django_celery_beat.PeriodicTask` rows in the database, which are not in the repo. A fresh deployment gets a worker that can run them and a beat that never asks. Worth reconciling into settings or a documented fixture.
+`CELERY_BEAT_SCHEDULE` contains five entries (the three daily tasks plus `refresh_movers` and `weekly_movers`). The other nine tasks — including every market-hours-gated quote refresh — are registered (if at all) as `django_celery_beat.PeriodicTask` rows in the database, which are not in the repo. A fresh deployment gets a worker that can run them and a beat that never asks. Worth reconciling into settings or a documented fixture.
 
 ### 3. `get_index_charts` maps symbols by list position
 
