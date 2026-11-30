@@ -1,4 +1,5 @@
 import logging
+import re
 
 from django.shortcuts import render, HttpResponseRedirect, get_object_or_404, redirect
 from django.http import HttpResponse
@@ -12,7 +13,9 @@ from .analyzer_utils.CorePerformanceTools import home_crypto_cache, home_etf_cac
 from utils.StockCalculations import GetData
 from utils.safe_errors import client_safe_message, server_error_response
 from django.core.cache import cache
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+import pandas as pd
 from rest_framework import status, mixins, generics, viewsets, parsers
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from stockuploader.models import Stock, ETF, ProfileStock, Crypto
@@ -720,3 +723,198 @@ def get_technicals(request, symbol):
         return Response({"detail": client_safe_message(e)}, status=status.HTTP_400_BAD_REQUEST)
     except Exception as e:
         return server_error_response(logger, "get_technicals", e)
+
+
+# ---- Market movers: read-only; they read S3 and the Redis live cache, never FMP ----
+
+MOVERS_MARKETS = ("us", "tsx")
+MOVERS_UNAVAILABLE = "Movers are temporarily unavailable."
+MOVERS_ITEM_KEYS = ("symbol", "name", "market", "size", "close", "prev_close", "change_pct", "volume",
+                    "rank_gain", "rank_loss")
+MOVERS_DAY_TTL = 7 * 24 * 3600
+MOVERS_STOCK_TTL = 24 * 3600
+MOVERS_STOCK_DAYS = 365
+MOVERS_SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
+MOVERS_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+class _MoversBadRequest(Exception):
+    pass
+
+
+def _today():
+    return datetime.now(ZoneInfo("America/Toronto")).date()
+
+
+def _movers_clean(value, integer=False):
+    if value is None or pd.isna(value):
+        return None
+    if hasattr(value, "item"):
+        value = value.item()
+    return int(value) if integer else value
+
+
+def _movers_items(df, market):
+    """The market's daily-file rows as plain JSON-safe dicts (NaN -> None), same keys as the live payload."""
+    items = []
+    for rec in df[df["market"] == market].to_dict("records"):
+        item = {k: _movers_clean(rec.get(k), integer=k.startswith("rank_")) for k in MOVERS_ITEM_KEYS}
+        if item["change_pct"] is not None:
+            items.append(item)
+    return items
+
+
+def _movers_market(request):
+    market = request.query_params.get("market", "us")
+    if market not in MOVERS_MARKETS:
+        raise _MoversBadRequest("market must be us or tsx.")
+    return market
+
+
+def _movers_has_rows(df, market):
+    return df is not None and bool((df["market"] == market).any())
+
+
+def _movers_latest(market, dates, live):
+    """Latest of the live session date and the latest daily file with the market's rows."""
+    from .analyzer_utils.movers_store import read_daily
+    latest = date.fromisoformat(live["session_date"]) if live else None
+    for day in reversed(dates):
+        if latest is not None and day <= latest:
+            break
+        if _movers_has_rows(read_daily(day), market):
+            latest = day
+            break
+    return latest
+
+
+def _movers_error(exc, name):
+    from .analyzer_utils.movers_store import MoversUnavailable
+    if isinstance(exc, _MoversBadRequest):
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    if isinstance(exc, MoversUnavailable):
+        logger.warning("%s: storage unavailable: %s", name, type(exc.__cause__).__name__)
+        return Response({"detail": MOVERS_UNAVAILABLE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return server_error_response(logger, name, exc)
+
+
+@api_view(['GET'])
+def get_movers_today(request):
+    from .analyzer_utils import movers_store as store
+    from .analyzer_utils.movers_core import TOP_HOME, top_lists
+    try:
+        market = _movers_market(request)
+        live = store.get_live(market)
+        if live is not None:
+            return Response(live, status=status.HTTP_200_OK)
+        for day in reversed(store.daily_dates()):
+            df = store.read_daily(day)
+            if _movers_has_rows(df, market):
+                payload = {"market": market, "session_date": day.isoformat(), "as_of": None,
+                           "is_open": False, "lists": top_lists(_movers_items(df, market), TOP_HOME)}
+                return Response(payload, status=status.HTTP_200_OK)
+        return Response({"detail": MOVERS_UNAVAILABLE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    except Exception as e:
+        return _movers_error(e, "movers_today")
+
+
+@api_view(['GET'])
+def get_movers_day(request):
+    from .analyzer_utils import movers_store as store
+    from .analyzer_utils.market_hours import next_trading_day, previous_trading_day
+    from .analyzer_utils.movers_core import TOP_DAY, top_lists
+    try:
+        market = _movers_market(request)
+        raw = request.query_params.get("date")
+        day = None
+        if raw is not None:
+            try:
+                if not MOVERS_DATE_RE.match(raw):
+                    raise ValueError
+                day = date.fromisoformat(raw)
+            except ValueError:
+                raise _MoversBadRequest("date must be a valid YYYY-MM-DD.")
+            if day > _today():
+                raise _MoversBadRequest("date cannot be in the future.")
+        live = store.get_live(market)
+        dates = store.daily_dates()
+        latest = _movers_latest(market, dates, live)
+        if day is None:
+            day = latest
+        if day is None:
+            return Response({"detail": "No data for this day."}, status=status.HTTP_404_NOT_FOUND)
+
+        def neighbours():
+            try:
+                prev = previous_trading_day(market, day)
+                nxt = next_trading_day(market, day)
+            except RuntimeError:
+                return None, None
+            return prev.isoformat(), (nxt.isoformat() if latest is not None and nxt <= latest else None)
+
+        cache_key = f"movers:day:{market}:{day.isoformat()}"
+        cached = cache.get(cache_key) if day < _today() else None
+        if cached is not None:
+            prev, nxt = neighbours()
+            return Response(dict(cached, prev=prev, next=nxt), status=status.HTTP_200_OK)
+
+        df = store.read_daily(day) if day in dates else None
+        if _movers_has_rows(df, market):
+            source = df.loc[df["market"] == market, "source"].iloc[0]
+            body = {"market": market, "date": day.isoformat(),
+                    "source": None if pd.isna(source) else str(source),
+                    "lists": top_lists(_movers_items(df, market), TOP_DAY)}
+            if day < _today():
+                cache.set(cache_key, body, timeout=MOVERS_DAY_TTL)
+        elif live is not None and live["session_date"] == day.isoformat():
+            body = {"market": market, "date": day.isoformat(), "source": "live", "lists": live["lists"]}
+        else:
+            return Response({"detail": "No data for this day."}, status=status.HTTP_404_NOT_FOUND)
+        prev, nxt = neighbours()
+        return Response(dict(body, prev=prev, next=nxt), status=status.HTTP_200_OK)
+    except Exception as e:
+        return _movers_error(e, "movers_day")
+
+
+@api_view(['GET'])
+def get_movers_stock(request, symbol):
+    from .analyzer_utils import movers_store as store
+    from .analyzer_utils.movers_core import TOP_STOCK, biggest_days
+    from .analyzer_utils.movers_jobs import load_universe
+    try:
+        symbol = symbol.upper()
+        if not MOVERS_SYMBOL_RE.match(symbol):
+            raise _MoversBadRequest("Invalid symbol.")
+        member = load_universe(_today()).get(symbol)
+        if member is None:
+            return Response({"detail": "No data for this stock."}, status=status.HTTP_404_NOT_FOUND)
+        dates = store.daily_dates()
+        cache_key = f"movers:stock:{symbol}:{dates[-1].isoformat() if dates else 'none'}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached, status=status.HTTP_200_OK)
+
+        cutoff = (_today() - timedelta(days=MOVERS_STOCK_DAYS)).isoformat()
+        built = store.built_through()
+        rows = []
+        history = store.read_by_stock(symbol)
+        for rec in history.to_dict("records"):
+            rows.append({"date": str(rec["date"]), "change_pct": _movers_clean(rec["change_pct"]),
+                         "close": _movers_clean(rec["close"])})
+        for day in dates:
+            if day.isoformat() < cutoff or (built is not None and day <= built):
+                continue
+            df = store.read_daily(day)
+            if df is None:
+                continue
+            for rec in df[df["symbol"] == symbol].to_dict("records"):
+                rows.append({"date": day.isoformat(), "change_pct": _movers_clean(rec["change_pct"]),
+                             "close": _movers_clean(rec["close"])})
+        rows = [r for r in rows if r["change_pct"] is not None and r["date"] >= cutoff]
+        through = max([d for d in (built, dates[-1] if dates else None) if d is not None], default=None)
+        body = dict(biggest_days(rows, TOP_STOCK), symbol=symbol, market=member["market"],
+                    through=through.isoformat() if through else None)
+        cache.set(cache_key, body, timeout=MOVERS_STOCK_TTL)
+        return Response(body, status=status.HTTP_200_OK)
+    except Exception as e:
+        return _movers_error(e, "movers_stock")
