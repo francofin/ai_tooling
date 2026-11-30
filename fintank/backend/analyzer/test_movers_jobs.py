@@ -41,10 +41,9 @@ class TickTests(SimpleTestCase):
         cache.clear()
         self.addCleanup(cache.clear)
         self.fs = FakeFS()
-        for target, value in ((store, SimpleNamespace(fs=self.fs)),):
-            p = mock.patch.object(target, "data_getter", value)
-            p.start()
-            self.addCleanup(p.stop)
+        p = mock.patch.object(store, "data_getter", SimpleNamespace(fs=self.fs))
+        p.start()
+        self.addCleanup(p.stop)
         p = mock.patch.object(jobs, "load_universe", return_value=UNIVERSE)
         p.start()
         self.addCleanup(p.stop)
