@@ -222,10 +222,21 @@ class BackfillCommandTests(SimpleTestCase):
                   "missing_files": 2}
         out = io.StringIO()
         with mock.patch.object(movers_command.timezone, "now", return_value=now), \
-                mock.patch.object(movers_command, "backfill", return_value=result) as fill:
+                mock.patch.object(movers_command, "backfill", return_value=result) as fill, \
+                mock.patch.object(movers_command, "rebuild_by_stock", return_value=date(2026, 11, 27)) as rebuild:
             call_command("movers", "backfill", "--years", "5", stdout=out)
         fill.assert_called_once_with(date(2021, 11, 29), date(2026, 11, 29), only_missing=True)
         self.assertIn("1 days written, 1 skipped, 2 price files missing", out.getvalue())
+        rebuild.assert_called_once_with(date(2026, 11, 30))
+        self.assertIn("by-stock files rebuilt through 2026-11-27", out.getvalue())
+
+    def test_backfill_command_says_when_nothing_to_rebuild(self):
+        result = {"written": [], "skipped": {}, "missing_files": 0}
+        out = io.StringIO()
+        with mock.patch.object(movers_command, "backfill", return_value=result), \
+                mock.patch.object(movers_command, "rebuild_by_stock", return_value=None):
+            call_command("movers", "backfill", stdout=out)
+        self.assertIn("no daily files in the past year; by-stock files not rebuilt", out.getvalue())
 
     def test_rebuild_command(self):
         with mock.patch.object(movers_command, "rebuild_by_stock", return_value=None):

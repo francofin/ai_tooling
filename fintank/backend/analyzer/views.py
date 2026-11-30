@@ -714,6 +714,9 @@ MOVERS_ITEM_KEYS = ("symbol", "name", "market", "size", "close", "prev_close", "
 MOVERS_DAY_TTL = 7 * 24 * 3600
 MOVERS_STOCK_TTL = 24 * 3600
 MOVERS_STOCK_DAYS = 365
+# Uncached backwards scans over daily files stop after this many (a missing day is rare; a market
+# absent for longer is an outage, not something to search the whole year for on a request).
+MOVERS_LOOKBACK_FILES = 10
 MOVERS_SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
 MOVERS_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -763,7 +766,7 @@ def _movers_latest(market, dates, live):
     cached = cache.get(latest_key(market))
     if cached is None:
         cached = ""
-        for day in reversed(dates):
+        for day in reversed(dates[-MOVERS_LOOKBACK_FILES:]):
             if _movers_has_rows(read_daily(day), market):
                 cached = day.isoformat()
                 break
@@ -796,7 +799,7 @@ def get_movers_today(request):
         live = store.get_live(market)
         if live is not None:
             return Response(dict(live, lists=_movers_top_home(live["lists"])), status=status.HTTP_200_OK)
-        for day in reversed(store.daily_dates()):
+        for day in reversed(store.daily_dates()[-MOVERS_LOOKBACK_FILES:]):
             df = store.read_daily(day)
             if _movers_has_rows(df, market):
                 payload = {"market": market, "session_date": day.isoformat(), "as_of": None,
@@ -893,8 +896,10 @@ def get_movers_stock(request, symbol):
         for rec in history.to_dict("records"):
             rows.append({"date": str(rec["date"]), "change_pct": _movers_clean(rec["change_pct"]),
                          "close": _movers_clean(rec["close"])})
-        for day in dates:
-            if day.isoformat() < cutoff or (built is not None and day <= built):
+        # Daily files past the by-stock build; without a build marker only the last few, not a year of files.
+        recent = dates[-MOVERS_LOOKBACK_FILES:] if built is None else [d for d in dates if d > built]
+        for day in recent:
+            if day.isoformat() < cutoff:
                 continue
             df = store.read_daily(day)
             if df is None:
@@ -902,7 +907,8 @@ def get_movers_stock(request, symbol):
             for rec in df[df["symbol"] == symbol].to_dict("records"):
                 rows.append({"date": day.isoformat(), "change_pct": _movers_clean(rec["change_pct"]),
                              "close": _movers_clean(rec["close"])})
-        rows = [r for r in rows if r["change_pct"] is not None and r["date"] >= cutoff]
+        # One row per date: during a rebuild a day can be in the by-stock file and past built_through.
+        rows = list({r["date"]: r for r in rows if r["change_pct"] is not None and r["date"] >= cutoff}.values())
         through = max([d for d in (built, dates[-1] if dates else None) if d is not None], default=None)
         body = dict(biggest_days(rows, TOP_STOCK), symbol=symbol, market=member["market"],
                     through=through.isoformat() if through else None)

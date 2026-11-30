@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 import pandas as pd
@@ -172,6 +172,37 @@ class MoversViewTests(SimpleTestCase):
         self.assertEqual([b["change_pct"] for b in body["best"]], [7.0, 5.0])
         self.assertEqual(body["best"][0], {"date": "2026-11-27", "change_pct": 7.0, "close": 17.0})
         self.assertEqual([w["change_pct"] for w in body["worst"]], [-4.0])
+
+    def test_stock_without_built_marker_reads_only_the_last_ten_files(self):
+        days = [date(2026, 11, 2) + timedelta(days=i) for i in range(28)]
+        fake = self.use(daily={d: _daily(d, [_row("AAA", 1.0 + i)]) for i, d in enumerate(days)})
+        reads = []
+        real = fake.daily.get
+        with mock.patch.object(store, "read_daily", lambda d: reads.append(d) or real(d)):
+            body = self.client.get("/api/movers/stock/AAA/").json()
+        self.assertEqual(reads, days[-10:])
+        self.assertEqual(body["best"][0]["date"], days[-1].isoformat())
+        self.assertEqual(len(body["best"]), 10)
+
+    def test_stock_dedupes_a_day_in_both_by_stock_and_daily(self):
+        # A rebuild in progress: 11-27 already in the by-stock file but built_through still says 11-23.
+        hist = pd.concat([_daily(date(2026, 11, 23), [_row("AAA", -4.0)]), _daily(FRI, [_row("AAA", 7.0)])])
+        self.use(by_stock=hist, built=date(2026, 11, 23), daily={FRI: _daily(FRI, [_row("AAA", 7.0)])})
+        body = self.client.get("/api/movers/stock/AAA/").json()
+        self.assertEqual([b["date"] for b in body["best"]], ["2026-11-27"])
+
+    def test_today_fallback_looks_back_at_most_ten_files(self):
+        days = [date(2026, 11, 2) + timedelta(days=i) for i in range(12)]
+        daily = {d: _daily(d, [_row("RY.TO", 1.0, market="tsx")]) for d in days}
+        daily[days[0]] = _daily(days[0], [_row("AAA", 1.0)])
+        daily[days[1]] = _daily(days[1], [_row("AAA", 1.0)])
+        fake = self.use(daily=daily)
+        reads = []
+        real = fake.daily.get
+        with mock.patch.object(store, "read_daily", lambda d: reads.append(d) or real(d)):
+            self.assertEqual(self.client.get("/api/movers/today/?market=us").status_code, 503)
+            self.assertEqual(self.client.get("/api/movers/day/?market=us").status_code, 404)
+        self.assertEqual(reads, list(reversed(days[-10:])) * 2)
 
     def test_stock_new_listing_short_lists(self):
         self.use(daily={FRI: _daily(FRI, [_row("NEW", 3.0, size="small")])})

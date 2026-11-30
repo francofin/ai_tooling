@@ -1,6 +1,7 @@
 """Market movers maintenance.
 
-  python manage.py movers backfill --years 5   daily files from the price parquets (missing days only)
+  python manage.py movers backfill --years 5   daily files from the price parquets (missing days only),
+                                               then the by-stock rebuild
   python manage.py movers rebuild              re-sort the past year into by-stock files
   python manage.py movers close --market us    same-evening rerun of a market's close from quotes
 
@@ -56,6 +57,12 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"backfill {start} to {end}: {len(result['written'])} days written, "
             f"{len(result['skipped'])} skipped, {result['missing_files']} price files missing"))
+        # The stock pages read the by-stock files; rebuild them so they cover what was just written.
+        built = rebuild_by_stock(self._today())
+        if built is None:
+            self.stdout.write("no daily files in the past year; by-stock files not rebuilt")
+        else:
+            self.stdout.write(self.style.SUCCESS(f"by-stock files rebuilt through {built}"))
 
     def _rebuild(self):
         built = rebuild_by_stock(self._today())

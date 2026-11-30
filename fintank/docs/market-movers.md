@@ -19,11 +19,17 @@ Defined in `backend/fintank_backend/settings.py` (`CELERY_BEAT_SCHEDULE`). Produ
 - Gap-fills the last 30 trading days per market from `stock_data/stock_prices/daily/{SYMBOL}_prices.parquet`.
 - Rebuilds `movers/by_stock/{00..63}.parquet` and `_built.json` (last 365 + 14 days).
 
+## Launch order
+
+1. Grant the IAM write (below) and deploy.
+2. Run `movers backfill --years 5` once in the api container. It writes the daily files, then rebuilds the by-stock files by itself (it prints "by-stock files rebuilt through {date}"); no separate `movers rebuild` is needed.
+3. From then on the beat entries keep it current. Until `_built.json` exists the stock panel reads only the last 10 daily files.
+
 ## Commands
 
 Run from `backend/` as `python manage.py movers ...`:
 
-- `backfill --years 5`: one-off history load. Run it in the api container, not the worker (memory).
+- `backfill --years 5`: one-off history load, then the by-stock rebuild. Run it in the api container, not the worker (memory).
 - `rebuild`: rebuild the `movers/by_stock/` shards and `_built.json`.
 - `close --market us|tsx`: write the day's close by hand. Same evening only, after close + 30 min and before the next open.
 
