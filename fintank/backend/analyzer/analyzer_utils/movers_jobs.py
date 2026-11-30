@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 QUOTE_CHUNK = 500
 CLOSE_DELAY = timedelta(minutes=30)
+# After this, quotes may no longer be the close; the Sunday gap fill writes the day from price parquets.
+CLOSE_WINDOW_END = timedelta(minutes=120)
 UNIVERSE_TTL = 24 * 3600
 LOCAL_TZ = {"us": ZoneInfo("America/New_York"), "tsx": ZoneInfo("America/Toronto")}
 
@@ -76,7 +78,7 @@ def _tick_market(market, now: datetime) -> str:
         rows, _ = _ranked_rows(market, today, tz)
         put_live(market, _payload(market, today, now, True, rows))
         return "live"
-    if now >= close + CLOSE_DELAY and not _has_rows(today, market):
+    if close + CLOSE_DELAY <= now <= close + CLOSE_WINDOW_END and not _has_rows(today, market):
         rows, universe_size = _ranked_rows(market, today, tz)
         reasons = check_close(rows, universe_size)
         if reasons:

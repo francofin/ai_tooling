@@ -89,6 +89,12 @@ class TickTests(SimpleTestCase):
         self.assertEqual(result, {"us": "idle", "tsx": "idle"})
         fetch.assert_not_called()
 
+    def test_past_close_window_is_idle(self):
+        result, fetch = self._tick(_et(2026, 11, 30, 19, 0))
+        self.assertEqual(result, {"us": "idle", "tsx": "idle"})
+        fetch.assert_not_called()
+        self.assertEqual(self.fs.written, [])
+
     def test_early_close_written_at_1330(self):
         result, _ = self._tick(_et(2026, 11, 27, 13, 30))
         self.assertEqual(result["us"], "closed-written")
