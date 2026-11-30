@@ -1,5 +1,5 @@
 from celery import shared_task
-from .analyzer_utils.CorePerformanceTools import (get_biggest_gainers_and_losers, get_index_performance, get_index_charts, get_all_stock_names,
+from .analyzer_utils.CorePerformanceTools import (get_index_performance, get_index_charts, get_all_stock_names,
                                                   get_sector_performance_snapshot, get_company_profiles, get_universe_constituents_returns, get_etf_performance, get_crypto_performance,
                                                   get_all_universe_profiles, get_economic_data)
 from .analyzer_utils.market_hours import is_market_open_now
@@ -35,12 +35,6 @@ def update_market_datasets(self):
         return "Market closed – skipping update"
     return get_index_charts()
 
-
-@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=10)
-def update_gainers_losers(self):
-    if not is_market_open_now():
-        return "Market closed – skipping update"
-    return get_biggest_gainers_and_losers()
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=10)
 def company_profiles(self):

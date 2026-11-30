@@ -143,26 +143,6 @@ def get_crypto_performance_task(request):
     )
 
 @api_view(['GET'])
-def get_gainers_losers_task(request):  
-    data = cache.get("home:gainers_losers:v1")
-
-    if data:
-        payload = json.loads(gzip.decompress(data))
-        return Response(payload,status=status.HTTP_200_OK)
-
-    # fallback: try to load once even if market is closed
-    from .analyzer_utils.CorePerformanceTools import get_biggest_gainers_and_losers
-    data = get_biggest_gainers_and_losers()
-
-    if data:
-        return Response(data, status=200)
-
-    return Response(
-        {"detail": "Data temporarily unavailable"},
-        status=503
-    )
-
-@api_view(['GET'])
 def get_sector_industry_task(request, exchange):  
     cache_key = f"home:sector_performance:{exchange}:v1"
     try:

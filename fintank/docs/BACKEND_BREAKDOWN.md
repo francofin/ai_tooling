@@ -117,7 +117,7 @@ All mounted under `/api/`.
 | `GET /index-performance/` | `home:index_performance:v1` | FMP v3 `quote` (25 index symbols) | `get_index_performance` |
 | `GET /etf-performance/` | `home:etf_performance:v1` | FMP v3 `quote` (~100 ETFs) | `get_etf_performance` |
 | `GET /crypto-performance/` | `home:crypto_performance:v1` | FMP v3 `quotes/crypto` (~100 pairs) | `get_crypto_performance` |
-| `GET /gainers-losers/` | `home:gainers_losers:v1` | FMP stable `biggest-gainers` / `-losers` | `get_biggest_gainers_and_losers` |
+| `GET /movers/today/`, `/movers/day/`, `/movers/stock/<SYMBOL>/` | `home:movers:{us\|tsx}:v1` + S3 `movers/` | price parquets (no FMP) | `refresh_movers`, `weekly_movers` (see `docs/market-movers.md`) |
 | `GET /index-history/<symbol>/` | `home:index_chart:<symbol>:v1` | FMP v3 `historical-price-full`, 15 indices in 3 batched calls | `get_index_charts` |
 | `GET /sector-industry/<exchange>/` | `home:sector_performance:<exchange>:v1` | FMP stable sector + industry snapshot, 5 exchanges | `get_sector_performance_snapshot` |
 | `GET /economic-data/` | `home:economic_data:v1` | **S3** `econ_data/` (24 parquets) | `get_economic_data` |
@@ -321,7 +321,7 @@ The same hazard is handled a second way in [StockCalculations.py](backend/utils/
 | `update_index_performance` | yes | — |
 | `update_etf_performance` | yes | — |
 | `update_crypto_performance` | yes | — |
-| `update_gainers_losers` | yes | — |
+| `refresh_movers` (every 15 min, market hours) / `weekly_movers` (Sunday) | own market-hours guard | — |
 | `update_market_datasets` (index charts) | yes | — |
 | `update_sector_industry_snapshot` | yes | — |
 | `update_universe_constituent_performance` | yes | — |

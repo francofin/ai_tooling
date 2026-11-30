@@ -7,7 +7,6 @@ urlpatterns = [
     path('index-performance/', views.get_index_performance_task, name='index_performance'),
     path('etf-performance/', views.get_etf_performance_task, name='etf_performance'),
     path('crypto-performance/', views.get_crypto_performance_task, name='crypto_performance'),
-    path('gainers-losers/', views.get_gainers_losers_task, name='gainers_losers'),
     path('movers/today/', views.get_movers_today, name='movers_today'),
     path('movers/day/', views.get_movers_day, name='movers_day'),
     path('movers/stock/<str:symbol>/', views.get_movers_stock, name='movers_stock'),
