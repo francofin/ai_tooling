@@ -27,7 +27,19 @@ Defined in `backend/fintank_backend/settings.py` (`CELERY_BEAT_SCHEDULE`). Produ
 
 ## Commands
 
-Run from `backend/` as `python manage.py movers ...`:
+Run from `backend/` as `python manage.py movers ...`. On the server, run them in the api container; every `docker compose` command there needs `IMAGE_TAG` exported first:
+
+```
+cd /opt/fintank && export IMAGE_TAG=$(cat .image-tag) && docker compose exec -T api python manage.py movers backfill --years 5
+```
+
+To check the evening close, read the worker log (times are UTC; the close is written 30 to 120 minutes after the bell):
+
+```
+cd /opt/fintank && export IMAGE_TAG=$(cat .image-tag) && docker compose logs worker --since 5h | grep -i movers
+```
+
+Look for `'us': 'closed-written', 'tsx': 'closed-written'`.
 
 - `backfill --years 5`: one-off history load, then the by-stock rebuild. Run it in the api container, not the worker (memory).
 - `rebuild`: rebuild the `movers/by_stock/` shards and `_built.json`.
