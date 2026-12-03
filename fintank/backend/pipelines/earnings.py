@@ -23,7 +23,8 @@ from pipelines.earnings_fmp import (covered_symbols, fetch_calendar, fetch_trans
 from pipelines.earnings_prompt import NoteJob, build_request, to_stored_note
 from pipelines.earnings_state import (LATEST_KEY, WAIT_DAYS, acquire_lock, company_index_key,
                                       expire_waiting, is_written, load_state, mark_handled,
-                                      note_key, release_lock, save_state, update_waiting)
+                                      note_key, release_lock, save_state, update_waiting,
+                                      withdrawn_note_key)
 from pipelines.notify import earnings_message
 from pipelines.report import RunReport, now_iso
 from pipelines.results import StageResult, redact
@@ -115,6 +116,33 @@ def _pull(live, symbol, quarter) -> None:
     entry["withdrawn"] = True
     live.put_json(company_index_key(symbol), {"symbol": symbol, "quarters": quarters})
     _set_latest(live, symbol, quarters)
+
+
+def release_withdrawn_label(state, live, symbol, quarter, report_date) -> bool:
+    """True when `quarter` is free for this call although a note sits under it.
+
+    FMP sometimes lists a call under a wrong, higher fiscal label; a note published
+    that way gets withdrawn, but its object stays live (the task cannot delete) and
+    its tag stays written, which would make the real call with that label look done.
+    When the label's index entry is withdrawn and belongs to a different call, the
+    first release copies the old note to earnings_notes/<SYM>/withdrawn/, marks the
+    entry released and forgets the tag's attempts; publishing the real note then
+    overwrites the label. A withdrawn note for the same call stays withdrawn."""
+    index = live.get_json(company_index_key(symbol)) or {}
+    quarters = index.get("quarters", [])
+    entry = next((q for q in quarters if q.get("quarter") == quarter), None)
+    if not entry or not entry.get("withdrawn") or entry.get("report_date") == report_date:
+        return False
+    tag = _tag(symbol, quarter)
+    state["written"] = [t for t in state["written"] if t != tag]
+    if not entry.get("released"):
+        old = live.get_json(note_key(symbol, quarter))
+        if old:
+            live.put_json(withdrawn_note_key(symbol, quarter, entry.get("report_date")), old)
+        state["attempts"].pop(tag, None)
+        entry["released"] = True
+        live.put_json(company_index_key(symbol), {"symbol": symbol, "quarters": quarters})
+    return True
 
 
 def _previous_note(live, symbol, quarter):
@@ -237,7 +265,9 @@ def _collect(batch, client, store, live, state, run_id, summary, now, log) -> No
         state["attempts"][tag] = state["attempts"].get(tag, 0) + 1
         reasons = _judge(job, result)
         if not reasons:
-            if is_written(state, live, job.symbol, job.quarter):
+            if (not release_withdrawn_label(state, live, job.symbol, job.quarter,
+                                            job.report_date)
+                    and is_written(state, live, job.symbol, job.quarter)):
                 ensure_indexed(live, job.symbol, job.quarter)
             else:
                 publish_note(live, to_stored_note(job, result.output, generated_at))
@@ -282,7 +312,8 @@ def _daily_jobs(fmp_key, live, state, covered, get, log) -> list:
             tag = _tag(symbol, quarter)
             if tag in pending:
                 continue
-            if is_written(state, live, symbol, quarter):
+            if (not release_withdrawn_label(state, live, symbol, quarter, wait["report_date"])
+                    and is_written(state, live, symbol, quarter)):
                 ensure_indexed(live, symbol, quarter)
                 mark_handled(state, symbol, wait["report_date"], "published")
                 del state["waiting"][symbol]
