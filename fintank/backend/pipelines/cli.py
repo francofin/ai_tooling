@@ -92,6 +92,11 @@ def build_parser() -> argparse.ArgumentParser:
     pull_note = sub.add_parser("pull-note", help="withdraw one published earnings note")
     pull_note.add_argument("symbol")
     pull_note.add_argument("quarter", help="<FY>-Q<n>, e.g. 2026-Q3")
+    relabel = sub.add_parser("relabel-note",
+                             help="republish a withdrawn wrong-label note under its real label")
+    relabel.add_argument("symbol")
+    relabel.add_argument("from_quarter", help="the withdrawn label, e.g. 2027-Q2")
+    relabel.add_argument("to_quarter", help="the real label, e.g. 2026-Q2")
 
     for name, text in (("approve", "publish a held run"),
                        ("discard", "throw a held run away"),
@@ -287,6 +292,25 @@ def cmd_pull_note(args) -> int:
     return 0
 
 
+def cmd_relabel_note(args) -> int:
+    from pipelines import earnings
+
+    s3 = aws_client("s3")
+    live, state = S3Store(live_bucket(), s3), S3Store(default_state_bucket(), s3)
+    try:
+        earnings.relabel_note(live, args.symbol, args.from_quarter, args.to_quarter,
+                              lock_store=state)
+    except KeyError:
+        raise SystemExit(f"{args.symbol} has no {args.from_quarter} note") from None
+    except ValueError as e:
+        raise SystemExit(f"relabel-note refused: {e}") from None
+    except RuntimeError as e:
+        raise SystemExit(f"relabel-note refused: {e}; try again when the run ends") from None
+    print(f"republished {args.symbol} {args.from_quarter} as {args.to_quarter}; the site "
+          "shows it within the hour (the notes cache lasts 3600 s)")
+    return 0
+
+
 def _machine_arn(sfn, name) -> str:
     for page in sfn.get_paginator("list_state_machines").paginate():
         for machine in page["stateMachines"]:
@@ -438,6 +462,7 @@ COMMANDS = {
     "run": cmd_run, "publish": cmd_publish, "news": cmd_news,
     "earnings": cmd_earnings, "earnings-backfill": cmd_earnings_backfill,
     "pull-note": cmd_pull_note,
+    "relabel-note": cmd_relabel_note,
     "start": cmd_start, "start-news": cmd_start_news,
     "start-earnings": cmd_start_earnings, "start-earnings-backfill": cmd_start_earnings,
     "approve": cmd_approve, "discard": cmd_discard, "rollback": cmd_rollback,

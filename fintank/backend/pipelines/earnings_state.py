@@ -16,6 +16,10 @@ def note_key(symbol, quarter):
     return f"earnings_notes/{symbol}/{quarter}.json"
 
 
+def withdrawn_note_key(symbol, quarter, report_date):
+    return f"earnings_notes/{symbol}/withdrawn/{quarter}_{report_date}.json"
+
+
 def company_index_key(symbol):
     return f"earnings_notes/{symbol}/index.json"
 
