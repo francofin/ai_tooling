@@ -908,3 +908,66 @@ def test_release_resets_attempts_once_so_two_tries_still_cap(world):
     assert state["attempts"]["RY.TO|2027-Q2"] == 2
     assert state["handled"]["RY.TO|2026-12-20"] == "max_attempts"
     assert world.live.get_json(st.LATEST_KEY) == {}
+
+
+# --- relabel-note: republish a withdrawn wrong-label note under its real label ---
+
+def _wrong_label(world, symbol="LOW", wrong=(2027, 2), report_date="2026-08-19"):
+    note = stored(symbol, *wrong)
+    note["report_date"] = report_date
+    e.publish_note(world.live, note)
+    e.pull_note(world.live, symbol, f"{wrong[0]}-Q{wrong[1]}")
+
+
+def test_relabel_republishes_withdrawn_note_under_real_label(world):
+    e.publish_note(world.live, stored("LOW", 2026, 3))          # current, stays latest
+    _wrong_label(world)
+    e.relabel_note(world.live, "LOW", "2027-Q2", "2026-Q2")
+    moved = world.live.get_json(st.note_key("LOW", "2026-Q2"))
+    assert (moved["fiscal_year"], moved["fiscal_quarter"]) == (2026, 2)
+    assert moved["report_date"] == "2026-08-19" and moved["headline"] == "LOW 2027-Q2"
+    quarters = world.live.get_json(st.company_index_key("LOW"))["quarters"]
+    assert [(q["quarter"], q["withdrawn"]) for q in quarters] == [
+        ("2027-Q2", True), ("2026-Q3", False), ("2026-Q2", False)]
+    assert world.live.get_json(st.LATEST_KEY) == {"LOW": "2026-Q3"}
+    old = world.live.get_json(st.note_key("LOW", "2027-Q2"))
+    assert (old["fiscal_year"], old["fiscal_quarter"]) == (2027, 2)   # original untouched
+
+
+def test_relabel_refuses_live_note_taken_label_and_bad_input(world):
+    e.publish_note(world.live, stored("LOW", 2026, 2))
+    e.publish_note(world.live, stored("LOW", 2026, 3))
+    with pytest.raises(ValueError, match="pull-note"):            # not withdrawn
+        e.relabel_note(world.live, "LOW", "2026-Q3", "2026-Q1")
+    _wrong_label(world)
+    with pytest.raises(ValueError, match="already has"):          # label taken
+        e.relabel_note(world.live, "LOW", "2027-Q2", "2026-Q2")
+    with pytest.raises(ValueError, match="<FY>-Q<n>"):
+        e.relabel_note(world.live, "LOW", "2027-Q2", "2026-Q5")
+    with pytest.raises(KeyError):
+        e.relabel_note(world.live, "LOW", "2025-Q1", "2024-Q1")
+    assert not world.live.exists(st.note_key("LOW", "2026-Q1"))
+
+
+def test_relabel_takes_the_lock(world):
+    _wrong_label(world)
+    st.acquire_lock(world.store, "earnings-1", NOW)
+    with pytest.raises(RuntimeError, match="another earnings run holds the lock"):
+        e.relabel_note(world.live, "LOW", "2027-Q2", "2026-Q2",
+                       lock_store=world.store, now=NOW)
+    assert not world.live.exists(st.note_key("LOW", "2026-Q2"))
+    st.release_lock(world.store, "earnings-1")
+    e.relabel_note(world.live, "LOW", "2027-Q2", "2026-Q2", lock_store=world.store, now=NOW)
+    assert world.live.get_json(st.LATEST_KEY) == {"LOW": "2026-Q2"}
+    assert not world.store.exists(st.LOCK_KEY)
+
+
+def test_relabelled_label_still_released_for_the_real_call(world):
+    _publish_then_withdraw_wrong_label(world)
+    e.relabel_note(world.live, "RY.TO", "2027-Q2", "2026-Q2")
+    world.fmp.report("RY.TO", "2026-12-20", 2027, 2)
+    world.run("earnings-2", FakeBatch(), now=LATER)
+    assert world.live.get_json(st.LATEST_KEY) == {"RY.TO": "2027-Q2"}
+    quarters = world.live.get_json(st.company_index_key("RY.TO"))["quarters"]
+    assert [(q["quarter"], q["report_date"], q["withdrawn"]) for q in quarters] == [
+        ("2027-Q2", "2026-12-20", False), ("2026-Q2", "2026-11-20", False)]

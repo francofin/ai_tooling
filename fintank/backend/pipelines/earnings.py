@@ -11,6 +11,7 @@ runs/<id>/notes/ and go live only through backfill_publish (after approve)."""
 from __future__ import annotations
 
 import datetime as dt
+import re
 import time
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -116,6 +117,39 @@ def _pull(live, symbol, quarter) -> None:
     entry["withdrawn"] = True
     live.put_json(company_index_key(symbol), {"symbol": symbol, "quarters": quarters})
     _set_latest(live, symbol, quarters)
+
+
+_QUARTER_RE = re.compile(r"^\d{4}-Q[1-4]$")
+
+
+def relabel_note(live, symbol, old_quarter, new_quarter, *, lock_store=None, now=None,
+                 log=print) -> None:
+    """Republish a withdrawn wrong-label note under its real label, so readers can
+    still open it as an older quarter. The withdrawn original stays as it is."""
+    if lock_store is None:
+        return _relabel(live, symbol, old_quarter, new_quarter)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    with _locked(lock_store, f"relabel-note-{now:%Y%m%d-%H%M%S}", now, log):
+        _relabel(live, symbol, old_quarter, new_quarter)
+
+
+def _relabel(live, symbol, old_quarter, new_quarter) -> None:
+    for quarter in (old_quarter, new_quarter):
+        if not _QUARTER_RE.match(quarter):
+            raise ValueError(f"{quarter} is not <FY>-Q<n>, e.g. 2026-Q2")
+    quarters = (live.get_json(company_index_key(symbol)) or {}).get("quarters", [])
+    entry = next((q for q in quarters if q.get("quarter") == old_quarter), None)
+    if entry is None:
+        raise KeyError(f"{symbol} {old_quarter}")
+    if not entry.get("withdrawn"):
+        raise ValueError(f"{symbol} {old_quarter} is live; withdraw it with pull-note first")
+    if any(q.get("quarter") == new_quarter for q in quarters):
+        raise ValueError(f"{symbol} already has a {new_quarter} entry")
+    note = live.get_json(note_key(symbol, old_quarter))
+    if not note:
+        raise KeyError(f"{symbol} {old_quarter}")
+    fy, q = new_quarter.split("-Q")
+    publish_note(live, {**note, "fiscal_year": int(fy), "fiscal_quarter": int(q)})
 
 
 def release_withdrawn_label(state, live, symbol, quarter, report_date) -> bool:

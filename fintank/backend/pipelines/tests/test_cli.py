@@ -218,6 +218,8 @@ def test_earnings_parser_cases():
     assert parse(["start-earnings-backfill", "--no-claude"]).no_claude is True
     a = parse(["pull-note", "BBD-B.TO", "2026-Q3"])
     assert (a.symbol, a.quarter) == ("BBD-B.TO", "2026-Q3")
+    a = parse(["relabel-note", "LOW", "2027-Q2", "2026-Q2"])
+    assert (a.symbol, a.from_quarter, a.to_quarter) == ("LOW", "2027-Q2", "2026-Q2")
     assert cli.EARNINGS_MACHINE == "fintank-daily-earnings"
     assert cli.EARNINGS_BACKFILL_MACHINE == "fintank-earnings-backfill"
 
@@ -419,3 +421,29 @@ def test_pull_note_unknown_quarter_exits(wired, monkeypatch):
     monkeypatch.setattr(earnings, "pull_note", missing)
     with pytest.raises(SystemExit, match="no 2026-Q9"):
         cli.main(["pull-note", "RY.TO", "2026-Q9"])
+
+
+def test_relabel_note(wired, monkeypatch):
+    from pipelines import earnings
+    calls = []
+    monkeypatch.setattr(earnings, "relabel_note",
+                        lambda live, sym, old, new, lock_store: calls.append(
+                            (live.bucket, sym, old, new, lock_store.bucket)))
+    assert cli.main(["relabel-note", "LOW", "2027-Q2", "2026-Q2"]) == 0
+    assert calls == [("thetradingfloor", "LOW", "2027-Q2", "2026-Q2", "state")]
+
+
+@pytest.mark.parametrize("error, match", [
+    (KeyError("LOW 2027-Q9"), "has no 2027-Q9"),
+    (ValueError("LOW 2027-Q9 is live; withdraw it with pull-note first"), "pull-note first"),
+    (RuntimeError("another earnings run holds the lock"), "try again when the run ends"),
+])
+def test_relabel_note_errors_exit(wired, monkeypatch, error, match):
+    from pipelines import earnings
+
+    def boom(live, sym, old, new, lock_store):
+        raise error
+
+    monkeypatch.setattr(earnings, "relabel_note", boom)
+    with pytest.raises(SystemExit, match=match):
+        cli.main(["relabel-note", "LOW", "2027-Q9", "2026-Q2"])
