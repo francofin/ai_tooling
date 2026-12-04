@@ -334,3 +334,20 @@ def test_backfill_force_reaches_only_the_submit_task():
                 if s.get("Resource", "").endswith("ecs:runTask.sync")}
     assert "$force" in commands.pop("Submit")
     assert not any("$force" in c for c in commands.values())
+
+
+ECS_LAUNCH_RETRY = [{"ErrorEquals": ["ECS.ServerException", "ECS.ThrottlingException",
+                                     "AmazonECS.Unknown"],
+                     "IntervalSeconds": 60, "MaxAttempts": 3, "BackoffRate": 2}]
+
+
+@pytest.mark.parametrize("name, state", [("earnings.asl.json", "RunEarnings"),
+                                         ("news.asl.json", "RunNews")])
+def test_daily_runs_retry_only_ecs_launch_errors(name, state):
+    """An ECS 500 at RunTask (earnings-20261203-1100) means no task launched, so a
+    retry cannot run twice; a failure inside the task still goes straight to the
+    email. Waits 1, 2, 4 minutes: well inside the machine timeout."""
+    task = _asl(name)["States"][state]
+    assert task["Retry"] == ECS_LAUNCH_RETRY
+    assert "States.ALL" not in task["Retry"][0]["ErrorEquals"]
+    assert task["Catch"][0]["Next"] == "NotifyFailed"

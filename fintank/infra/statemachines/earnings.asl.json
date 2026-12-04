@@ -30,6 +30,7 @@
         "Overrides": {"ContainerOverrides": [{"Name": "app", "Command": "{% $append(['earnings', '--run-id', $run_id], $no_claude) %}"}]}
       },
       "TimeoutSeconds": 12600,
+      "Retry": [{"ErrorEquals": ["ECS.ServerException", "ECS.ThrottlingException", "AmazonECS.Unknown"], "IntervalSeconds": 60, "MaxAttempts": 3, "BackoffRate": 2}],
       "Catch": [{"ErrorEquals": ["States.ALL"], "Assign": {"error": "{% $states.errorOutput %}"}, "Next": "NotifyFailed"}],
       "Next": "Done"
     },
