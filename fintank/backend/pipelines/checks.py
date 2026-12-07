@@ -351,11 +351,20 @@ def check_fund_finder(detail: dict, previous: dict | None) -> list[CheckResult]:
 
 
 def check_factor_staleness(current: dict, baseline: dict | None) -> list[CheckResult]:
+    """Share of a list's rows whose prices stopped. When the build reports
+    `stale_members`, only current index members count: former members' price
+    files stay on disk and are always stale (2026-12-05 tsx_small_cap: 26 of 254
+    rows, all former members). Growth compares like with like."""
     out = []
     for sub, info in sorted(current.items()):
-        rows, stale = info["rows"], info["stale"]
+        by_members = "stale_members" in info
+        if by_members:
+            rows, stale = info["members"], info["stale_members"]
+            base = (baseline or {}).get(sub, {}).get("stale_members")
+        else:
+            rows, stale = info["rows"], info["stale"]
+            base = (baseline or {}).get(sub, {}).get("stale")
         share = stale / rows if rows else 0.0
-        base = (baseline or {}).get(sub, {}).get("stale")
         if share > t.STALE_SHARE_FAIL:
             status = FAIL
         elif (base is not None and stale >= t.STALE_GROWTH_WARN * base
@@ -363,9 +372,13 @@ def check_factor_staleness(current: dict, baseline: dict | None) -> list[CheckRe
             status = WARN
         else:
             status = PASS
+        if by_members:
+            detail = (f"{stale} of {rows} current members stale ({info['stale']} rows "
+                      f"incl. former members; last published: {'n/a' if base is None else base})")
+        else:
+            detail = f"{stale} of {rows} stale (last published: {base})"
         out.append(CheckResult(f"factor_staleness.{sub}", status, stale,
-                               t.STALE_SHARE_FAIL,
-                               f"{stale} of {rows} stale (last published: {base})"))
+                               t.STALE_SHARE_FAIL, detail))
     return out
 
 

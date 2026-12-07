@@ -80,7 +80,7 @@
           ]
         }
       },
-      "TimeoutSeconds": 43200,
+      "TimeoutSeconds": 57600,
       "Catch": [{"ErrorEquals": ["States.ALL"], "Assign": {"error": "{% $states.errorOutput %}"}, "Next": "CanRetry?"}],
       "Next": "ReadVerdict"
     },
