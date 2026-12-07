@@ -5,38 +5,53 @@ import ErrorPage from 'next/error'
 import { Alert, Badge, Container, Spinner, Table } from 'react-bootstrap'
 
 import { VERDICT_VARIANT } from '@componentsLegacy/Portfolios/format'
+import { reviewPageProps } from '@componentsLegacy/Portfolios/reviewPageProps'
 import { usePortfolioReview } from '@hooks/usePortfolioReview'
 
-export async function getStaticProps() {
-  return {
-    props: {
-      nav: {
-        light: true,
-        classes: 'shadow',
-        color: 'white',
-      },
-      loggedUser: true,
-      title: 'Portfolio review',
-    },
-  }
+export async function getServerSideProps(context) {
+  return reviewPageProps(context)
 }
 
-const PortfolioReviewList = () => {
+const robots = (
+  <Head>
+    <meta name="robots" content="noindex, nofollow" />
+  </Head>
+)
+
+const PortfolioReviewList = ({ hidden }) => {
+  if (hidden) return <ErrorPage statusCode={404} />
+  return <ReviewList />
+}
+
+const ReviewList = () => {
   const { builds, loading, notFound, error } = usePortfolioReview()
 
   if (notFound) return <ErrorPage statusCode={404} />
 
+  // Nothing but a spinner until the API answers: a visitor who is not staff
+  // must not see any sign of the page before the 404.
+  if (loading) {
+    return (
+      <>
+        {robots}
+        <Container className="py-4">
+          <Spinner animation="border" size="sm" />
+        </Container>
+      </>
+    )
+  }
+
   return (
     <>
+      {robots}
       <Head>
-        <meta name="robots" content="noindex, nofollow" />
+        <title>Portfolio review - Portfolio Manager</title>
       </Head>
       <Container className="py-4">
         <h4 className="mb-1">Portfolio review</h4>
         <p className="text-muted fs-13px">Staged builds, newest first. Nothing here is published.</p>
-        {loading ? <Spinner animation="border" size="sm" /> : null}
         {error ? <Alert variant="danger">The builds could not be loaded.</Alert> : null}
-        {!loading && !error && builds.length === 0 ? <p className="text-muted">No staged builds.</p> : null}
+        {!error && builds.length === 0 ? <p className="text-muted">No staged builds.</p> : null}
         {builds.length > 0 ? (
           <Table size="sm" className="align-middle">
             <thead>

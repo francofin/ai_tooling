@@ -17,36 +17,34 @@ import ResearchPanel from '@componentsLegacy/Portfolios/ResearchPanel'
 import DiffPanel from '@componentsLegacy/Portfolios/DiffPanel'
 import Disclaimer from '@componentsLegacy/Portfolios/Disclaimer'
 import { VERDICT_VARIANT } from '@componentsLegacy/Portfolios/format'
+import { reviewPageProps } from '@componentsLegacy/Portfolios/reviewPageProps'
 import { usePortfolioBuild } from '@hooks/usePortfolioReview'
 
-export async function getStaticProps() {
-  return {
-    props: {
-      nav: {
-        light: true,
-        classes: 'shadow',
-        color: 'white',
-      },
-      loggedUser: true,
-      title: 'Portfolio review',
-    },
-  }
+export async function getServerSideProps(context) {
+  return reviewPageProps(context)
 }
 
-const PortfolioBuildReview = () => {
+const robots = (
+  <Head>
+    <meta name="robots" content="noindex, nofollow" />
+  </Head>
+)
+
+const PortfolioBuildReview = ({ hidden }) => {
+  if (hidden) return <ErrorPage statusCode={404} />
+  return <BuildReview />
+}
+
+const BuildReview = () => {
   const router = useRouter()
   const { pid, buildId } = router.query
   const { build, loading, notFound, error } = usePortfolioBuild(pid, buildId)
   const [currency, setCurrency] = useState('CAD')
 
-  const robots = (
-    <Head>
-      <meta name="robots" content="noindex, nofollow" />
-    </Head>
-  )
-
   if (notFound) return <ErrorPage statusCode={404} />
 
+  // Nothing but a spinner until the API answers: a visitor who is not staff
+  // must not see any sign of the page before the 404.
   if (loading || !build) {
     return (
       <>
@@ -68,6 +66,9 @@ const PortfolioBuildReview = () => {
   return (
     <>
       {robots}
+      <Head>
+        <title>Portfolio review - Portfolio Manager</title>
+      </Head>
       <Container className="py-4">
         <p className="fs-13px mb-1">
           <Link href="/portfolios/review">← All builds</Link>
@@ -76,10 +77,9 @@ const PortfolioBuildReview = () => {
           <div>
             <h4 className="mb-1">{summary?.name || manifest.name || manifest.portfolio_id}</h4>
             <span className="text-muted me-2">Build {manifest.build_id}</span>
-            <Badge bg={VERDICT_VARIANT[manifest.checks_verdict] || 'secondary'} className="me-2">
+            <Badge bg={VERDICT_VARIANT[manifest.checks_verdict] || 'secondary'}>
               checks: {manifest.checks_verdict}
             </Badge>
-            <Badge bg="secondary">not published</Badge>
           </div>
           <CurrencyToggle value={currency} onChange={setCurrency} />
         </div>
