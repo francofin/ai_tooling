@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     'analyzer.apps.AnalyzerConfig',
     'backtester.apps.BacktesterConfig',
     'billing.apps.BillingConfig',
+    'portfolios.apps.PortfoliosConfig',
     'pages',
 ]
 
