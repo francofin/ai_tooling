@@ -249,6 +249,9 @@ def _card_fields(entry: dict) -> dict | None:
         "created_at": _as_text(entry.get("published")) or _as_text(entry.get("created_at")),
         # Falls back to the detail route so a manifest need not repeat it.
         "url": _as_text(entry.get("url")) or f"/research-posts/{slug}",
+        # Written by `python -m journal.publish`; keys the body cache so a
+        # republished article shows once the index cache refreshes.
+        "version": _as_text(entry.get("version")).strip(),
     }
 
 
@@ -293,15 +296,17 @@ def get_article(slug: str) -> dict:
     if not slug:
         raise ArticleNotFound("No slug given.")
 
-    cache_key = f"journal:article:{slug}:v1"
-    cached = _cache_get(cache_key)
-    if cached is not None:
-        return cached
-
+    # The index is cached for 10 minutes; reading it first lets the body cache
+    # key follow the manifest's version, so a republish is picked up with it.
     index = get_article_index()
     entry = next((a for a in index if a["slug"] == slug), None)
     if entry is None:
         raise ArticleNotFound(f"No article '{slug}'.")
+
+    cache_key = f"journal:article:{slug}:{entry.get('version') or 'v1'}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
 
     try:
         raw = _read_s3_text(f"{BUCKET}/{JOURNAL_PREFIX}/{slug}/{ARTICLE_FILENAME}")

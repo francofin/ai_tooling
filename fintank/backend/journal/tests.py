@@ -488,3 +488,53 @@ class FrontmatterTypeTests(TestCase):
 
         with patch.object(article_store, "_read_s3_text", side_effect=fake_read):
             self.assertEqual([a["slug"] for a in get_article_index()], ["b", "a"])
+
+
+@isolated_cache
+class VersionCacheTests(TestCase):
+    """The publish command stamps a `version` on each manifest entry, and the
+    article body is cached under it, so a republished article shows as soon as
+    the 10-minute index cache refreshes instead of after 24 hours."""
+
+    def setUp(self):
+        cache.clear()
+
+    @staticmethod
+    def _serve(files):
+        def fake_read(path):
+            for suffix, content in files.items():
+                if path.endswith(suffix):
+                    return content
+            raise FileNotFoundError(path)
+        return patch.object(article_store, "_read_s3_text", side_effect=fake_read)
+
+    @staticmethod
+    def _files(version, body):
+        entry = {"slug": "post", "title": "Post", "published": "2026-12-07"}
+        if version:
+            entry["version"] = version
+        return {
+            "index.json": json.dumps({"articles": [entry]}),
+            "post/article.md": body,
+        }
+
+    def test_card_carries_version(self):
+        with self._serve(self._files("abc123def456", "Body")):
+            self.assertEqual(get_article_index()[0]["version"], "abc123def456")
+        cache.clear()
+        with self._serve(self._files(None, "Body")):
+            self.assertEqual(get_article_index()[0]["version"], "")
+
+    def test_new_version_is_served_after_index_refresh(self):
+        with self._serve(self._files("aaa", "First")):
+            self.assertIn("First", get_article("post")["html"])
+        # The index cache expiring is what lets the new version through.
+        cache.delete("journal:index:v1")
+        with self._serve(self._files("bbb", "Second")):
+            self.assertIn("Second", get_article("post")["html"])
+
+    def test_unversioned_entry_keeps_v1_key(self):
+        with self._serve({"index.json": json.dumps(MANIFEST),
+                          "private-credit/article.md": ARTICLE_MD}):
+            get_article("private-credit")
+        self.assertIsNotNone(cache.get("journal:article:private-credit:v1"))
