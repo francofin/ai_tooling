@@ -17,6 +17,7 @@ from .publish import (
     main,
     merge_index,
     publish,
+    stale_keys,
     unpublish,
 )
 
@@ -110,6 +111,31 @@ class LoadArticleTests(TestCase):
         self.assertEqual(article.files.count("images/x.png"), 1)
         self.assertNotIn("https://example.com/y.png", article.files)
         self.assertEqual(article.files, ["images/banner.png", "images/x.png"])
+
+    def test_paths_outside_the_folder_are_errors(self):
+        shared = self.root / "shared"
+        shared.mkdir()
+        (shared / "b.png").write_bytes(b"secret")
+        make(self.root, "post", HEADER.replace("banner: images/banner.png", "banner: ../shared/b.png") + BODY)
+        self.assertError("post", "../shared/b.png")
+        make(self.root, "post2", HEADER + BODY + "\n![x](images/../../shared/b.png)\n")
+        self.assertError("post2", "images/../../shared/b.png")
+
+    def test_root_relative_and_windows_paths_are_errors(self):
+        make(self.root, "post", HEADER.replace("image: images/banner.png", "image: /images/banner.png") + BODY)
+        self.assertError("post", "/images/banner.png")
+        make(self.root, "post2", HEADER + BODY + "\n![x](C:\\pics\\y.png)\n")
+        self.assertError("post2", "C:")
+
+    def test_every_image_the_site_renders_is_uploaded(self):
+        body = ("![Exhibit [1]](images/nested.png)\n\n"
+                "![r][ref]\n\n[ref]: images/ref.png\n")
+        make(self.root, "post", HEADER + body,
+             images={"banner.png": b"b", "nested.png": b"n", "ref.png": b"r"})
+        article, report = load_article("post", root=self.root)
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual(article.files, ["images/banner.png", "images/nested.png", "images/ref.png"])
+        self.assertEqual(report.warnings, [])
 
     def test_stray_backslash_fails(self):
         make(self.root, "post", HEADER + BODY + "\nIt cost \\$5.\n")
@@ -269,20 +295,18 @@ class PublishTests(TestCase):
         self.assertEqual(self.keys(), before_keys)
         self.assertEqual(self.s3.get_object(Bucket=BUCKET, Key=INDEX)["Body"].read(), before_index)
 
-    def test_republish_deletes_stale_files_after_index(self):
+    def test_republish_keeps_stale_files_and_lists_them(self):
+        # Deleting them at once would break the live page for up to 10 minutes,
+        # while the site still serves the cached old version that links them.
         md = HEADER + BODY + "\n![Old](images/old.png)\n"
         publish(self.article(md, images={"banner.png": b"b", "fig1.png": b"f", "old.png": b"o"}), self.s3)
         (self.root / "post" / "images" / "old.png").unlink()
+        article = self.article()
         recorder = Recorder(self.s3)
-        publish(self.article(), recorder)
-        self.assertNotIn("journal/post/images/old.png", self.keys())
-        self.assertIn("journal/older/images/banner.png", self.keys())
-        self.assertIn("journal/older/article.md", self.keys())
-        order = recorder.calls
-        self.assertLess(order.index(("put", INDEX)),
-                        order.index(("delete", "journal/post/images/old.png")))
-        self.assertEqual([c for c in order if c[0] == "delete"],
-                         [("delete", "journal/post/images/old.png")])
+        publish(article, recorder)
+        self.assertIn("journal/post/images/old.png", self.keys())
+        self.assertFalse([c for c in recorder.calls if c[0] == "delete"])
+        self.assertEqual(stale_keys(article, self.s3), ["journal/post/images/old.png"])
 
     def test_missing_manifest_starts_empty(self):
         self.s3.delete_object(Bucket=BUCKET, Key=INDEX)
@@ -386,6 +410,17 @@ class CliTests(TestCase):
         self.assertEqual(code, 0)
         self.assertIn("https://www.thefintank.com/research-posts/post", out)
         self.assertIn("within 10 minutes", out)
+
+    def test_publish_lists_files_no_longer_used(self):
+        make(self.root, "post", HEADER + BODY + "\n![Old](images/old.png)\n",
+             images={"banner.png": b"b", "fig1.png": b"f", "old.png": b"o"})
+        self.run_cli(["post"])
+        (self.root / "post" / "images" / "old.png").unlink()
+        (self.root / "post" / "article.md").write_text(HEADER + BODY, encoding="utf-8")
+        code, out = self.run_cli(["post"])
+        self.assertEqual(code, 0)
+        self.assertIn("journal/post/images/old.png", out)
+        self.assertTrue(self.exists("journal/post/images/old.png"))
 
     def test_usage_error_returns_2(self):
         code, _ = self.run_cli([])

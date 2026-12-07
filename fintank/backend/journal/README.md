@@ -50,7 +50,8 @@ last. The article shows within 10 minutes, when the site's card list refreshes.
 
 **Errors (nothing is uploaded):** a bad slug; no `article.md`; a missing title,
 description or `published` date (it must be YYYY-MM-DD); a linked image or the
-banner missing from the folder; a stray `\` or `**` that would show in the text
+banner missing from the folder; an image path outside the article folder (`..`,
+a leading `/`, or a `C:\` computer path); a stray `\` or `**` that would show in the text
 (write `$`, not `\$`).
 
 **Warnings (still publishes):** an image nothing links to (it is not uploaded); an
@@ -61,7 +62,9 @@ Windows `:Zone.Identifier` files are never uploaded.
 ## Edit or take down
 
 - **Edit:** change the files and run the command again. The update shows within 10
-  minutes. Images you removed from the article are deleted after the new version is up.
+  minutes. Images the new version no longer uses stay in the bucket (the site serves
+  the old version for up to 10 minutes) and are listed; they are harmless, and
+  `--unpublish` removes everything.
 - **Take down:** `../../.venv/bin/python -m journal.publish --unpublish <slug>`
   removes the card, then the files, after you confirm (`--yes` skips the prompt).
   S3 keeps old versions for 30 days.

@@ -22,7 +22,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import botocore.exceptions
 
@@ -47,7 +47,9 @@ BIG_IMAGE = 2 * 1024 * 1024
 # Windows copies carry `<name>:Zone.Identifier` alternate-stream files.
 ZONE = ":Zone.Identifier"
 
-MD_IMAGE = re.compile(r"!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<title>\s+[^)]*)?\)")
+# Links that point off-site and are neither checked nor uploaded.
+EXTERNAL = re.compile(r"^(?:https?:)?//|^data:", re.IGNORECASE)
+WINDOWS_PATH = re.compile(r"^[A-Za-z]:[\\/]")
 HTML_IMAGE = re.compile(r'<img[^>]+src=["\'](?P<path>[^"\']+)["\']')
 TAG = re.compile(r"<[^>]+>")
 
@@ -72,19 +74,32 @@ class Article:
     version: str
 
 
-def _local(path: str) -> str | None:
-    """An article-relative path as a folder path, or None for a full URL."""
+def _classify(path: str) -> tuple[str | None, str | None]:
+    """(folder-relative path, None), (None, None) for an off-site link, or
+    (None, error) for a path the site could not serve from this article."""
     path = (path or "").strip()
-    if not path or article_store.ABSOLUTE_URL.match(path):
-        return None
-    return path[2:] if path.startswith("./") else path
+    if not path or EXTERNAL.match(path):
+        return None, None
+    if WINDOWS_PATH.match(path) or "\\" in path:
+        return None, f"'{path}' is a computer path; use images/<file> inside the article folder"
+    if path.startswith("/"):
+        return None, f"'{path}' starts with '/'; use images/<file> inside the article folder"
+    if article_store.ABSOLUTE_URL.match(path):  # mailto:, #anchor and the like
+        return None, None
+    rel = path[2:] if path.startswith("./") else path
+    if ".." in PurePosixPath(rel).parts:
+        return None, f"'{path}' points outside the article folder"
+    return rel, None
 
 
 def linked_paths(body: str) -> list[str]:
-    """Every local file the body links to, in order, without repeats."""
-    found = [m.group("path") for m in MD_IMAGE.finditer(body)]
-    found += [m.group("path") for m in HTML_IMAGE.finditer(body)]
-    return list(dict.fromkeys(p for p in map(_local, found) if p))
+    """Every image src the site will render, in order, without repeats.
+
+    Read from the rendered HTML, so every markdown form counts (reference
+    links, brackets in alt text, raw <img> tags) exactly as the page shows it.
+    """
+    html = article_store.render_markdown(body)
+    return list(dict.fromkeys(m.group("path") for m in HTML_IMAGE.finditer(html)))
 
 
 def _published(value) -> str | None:
@@ -142,18 +157,26 @@ def load_article(slug: str, root: Path = JOURNALS_DIR) -> tuple[Article | None, 
 
     files: list[str] = []
     for name in ("banner", "image"):
-        rel = _local(str(meta.get(name) or ""))
-        if rel is None:
+        rel, error = _classify(str(meta.get(name) or ""))
+        if error:
+            report.errors.append(f"header: {name} {error}")
+        elif rel is None:
             continue
-        if (folder / rel).is_file():
+        elif (folder / rel).is_file():
             files.append(rel)
         else:
             report.errors.append(f"header: {name} '{rel}' not found in the folder")
 
-    links = linked_paths(body)
-    for rel in links:
-        if (folder / rel).is_file():
+    links = []
+    for path in linked_paths(body):
+        rel, error = _classify(path)
+        if error:
+            report.errors.append(f"linked image {error}")
+        elif rel is None:
+            continue
+        elif (folder / rel).is_file():
             files.append(rel)
+            links.append(rel)
         else:
             report.errors.append(f"linked file '{rel}' not found in the folder")
 
@@ -178,7 +201,7 @@ def load_article(slug: str, root: Path = JOURNALS_DIR) -> tuple[Article | None, 
     first = next((line for line in body.splitlines() if line.strip()), "")
     if first.startswith("# "):
         report.warnings.append("the body starts with a '# ' title; the banner already carries the headline")
-    banner = _local(str(meta.get("banner") or ""))
+    banner, _ = _classify(str(meta.get("banner") or ""))
     if banner and banner in links:
         report.warnings.append(f"the body shows the banner ({banner}); the page already draws it at the top")
 
@@ -196,8 +219,8 @@ def card_entry(article: Article) -> dict:
         "description": str(meta["description"]).strip(),
         "category": str(meta.get("category") or "").strip(),
         "published": _published(meta["published"]),
-        "banner": _local(str(meta.get("banner") or "")) or "",
-        "image": _local(str(meta.get("image") or "")) or "",
+        "banner": _classify(str(meta.get("banner") or ""))[0] or "",
+        "image": _classify(str(meta.get("image") or ""))[0] or "",
         "version": article.version,
     }
     return {key: value for key, value in entry.items() if value}
@@ -300,7 +323,11 @@ def stale_keys(article: Article, s3, bucket: str = BUCKET) -> list[str]:
 
 
 def publish(article: Article, s3, bucket: str = BUCKET, dry_run: bool = False) -> list[str]:
-    """Upload images, then article.md, then the manifest; then drop stale files.
+    """Upload images, then article.md, then the manifest, last.
+
+    Files the new version no longer uses are left in place (see stale_keys):
+    for up to 10 minutes the site still serves the cached old version, which
+    links them. Unpublish removes everything.
 
     Returns the keys written (or that would be), in order.
     """
@@ -315,8 +342,6 @@ def publish(article: Article, s3, bucket: str = BUCKET, dry_run: bool = False) -
     for key, path in plan:
         _put(s3, bucket, key, path.read_bytes())
     _put(s3, bucket, INDEX_KEY, _index_body(manifest))
-    # Only after the new card is live, so the page never links a deleted file.
-    _delete(s3, bucket, stale_keys(article, s3, bucket))
     return written
 
 
@@ -366,13 +391,14 @@ def _publish(args, s3, root: Path) -> int:
     for key, value in card.items():
         print(f"  {key:<12} {value}")
     written = publish(article, s3, dry_run=args.dry_run)
-    stale = stale_keys(article, s3) if args.dry_run else []
+    stale = stale_keys(article, s3)
     label = "DRY RUN: would upload" if args.dry_run else "Uploaded"
     print(f"\n{label} {len(written)} file(s), card list last:")
     for key in written:
         print(f"  {key}")
-    if stale and args.dry_run:
-        print("Would then delete files this version no longer uses:")
+    if stale:
+        print("Left in place, no longer used by this version (harmless; "
+              "--unpublish removes everything):")
         for key in stale:
             print(f"  {key}")
     if args.dry_run:
