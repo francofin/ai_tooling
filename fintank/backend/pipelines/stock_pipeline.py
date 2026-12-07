@@ -350,6 +350,15 @@ class StockDataPipeline:
         return os.path.join(self.parquet_root, "stock_prices", frequency,
                             sub_universe)
 
+    def _current_members(self, sub_universe):
+        """Symbols in a list's constituent file today, or None if it is missing."""
+        path = self.constituents_path(f"{sub_universe}_const")
+        if not os.path.isfile(path):
+            return None
+        with open(path) as f:
+            rows = json.load(f)
+        return {r["asset"] for r in rows if isinstance(r, dict) and isinstance(r.get("asset"), str)}
+
     @staticmethod
     def sub_universe_for(const_key):
         """Folder name for a constituent key: 'sp500_const' → 'sp500';
@@ -2123,13 +2132,14 @@ class StockDataPipeline:
             # columns for anything lagging by more than STALE_BDAY_TOLERANCE
             # business days; the row stays for its ratios, sector, and beta.
             newest_as_of = max(row["as_of"] for row in rows)
-            stale = 0
+            stale, stale_symbols = 0, set()
             for row in rows:
                 gap = np.busday_count(row["as_of"].date(), newest_as_of.date())
                 if gap > cfg.STALE_BDAY_TOLERANCE:
                     for col in FACTOR_WINDOW_COLUMNS:
                         row[col] = None
                     stale += 1
+                    stale_symbols.add(row["symbol"])
 
             df = pd.DataFrame(rows).reindex(columns=FACTOR_METRICS_COLUMNS)
             for col in FACTOR_NUMERIC_COLS:
@@ -2144,6 +2154,13 @@ class StockDataPipeline:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             df.to_parquet(path, engine="pyarrow", index=False)
             lists[sub] = {"rows": len(df), "skipped": len(skipped), "stale": stale}
+            # Price files of former members stay on disk, so their rows are
+            # always stale; the check judges only the current members.
+            members = self._current_members(sub)
+            if members is not None:
+                built = set(df["symbol"].dropna())
+                lists[sub]["members"] = len(members & built)
+                lists[sub]["stale_members"] = len(members & stale_symbols)
             result.record(True)
 
             reasons = {}

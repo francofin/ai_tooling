@@ -351,3 +351,10 @@ def test_daily_runs_retry_only_ecs_launch_errors(name, state):
     assert task["Retry"] == ECS_LAUNCH_RETRY
     assert "States.ALL" not in task["Retry"][0]["ErrorEquals"]
     assert task["Catch"][0]["Next"] == "NotifyFailed"
+
+
+def test_weekly_run_task_has_16_hours():
+    # The 2026-12-05 full run needed 12h + a retry; one attempt now fits.
+    d = _asl("weekly.asl.json")
+    assert d["States"]["RunPipeline"]["TimeoutSeconds"] == 57600
+    assert d["TimeoutSeconds"] > 2 * 57600

@@ -95,6 +95,31 @@ def test_factor_staleness():
         "factor_staleness.c": c.PASS, "factor_staleness.d": c.PASS}
 
 
+def test_factor_staleness_counts_only_current_members():
+    # 2026-12-05: tsx_small_cap had 26 of 254 rows stale (10.2% → FAIL), every
+    # one a former index member whose price file stays on disk. Current members
+    # were all fresh, so the list is fine.
+    current = {"tsx_small_cap": {"rows": 254, "stale": 26,
+                                 "members": 225, "stale_members": 0},
+               "bad": {"rows": 120, "stale": 15,
+                       "members": 100, "stale_members": 11}}   # 11% of members → fail
+    baseline = {"tsx_small_cap": {"stale": 25}}  # old baselines have no stale_members
+    results = {r.name: r for r in c.check_factor_staleness(current, baseline)}
+    assert results["factor_staleness.tsx_small_cap"].status == c.PASS
+    assert results["factor_staleness.tsx_small_cap"].value == 0
+    assert results["factor_staleness.tsx_small_cap"].detail == (
+        "0 of 225 current members stale (26 rows incl. former members; last published: n/a)")
+    assert results["factor_staleness.bad"].status == c.FAIL
+
+
+def test_factor_staleness_growth_compares_members_with_members():
+    current = {"a": {"rows": 120, "stale": 30, "members": 100, "stale_members": 10}}
+    assert statuses(c.check_factor_staleness(current, {"a": {"stale": 1, "stale_members": 5}})) == {
+        "factor_staleness.a": c.WARN}
+    # a baseline that only counted all rows is not comparable: no growth warning
+    assert statuses(c.check_factor_staleness(current, {"a": {"stale": 1}})) == {
+        "factor_staleness.a": c.PASS}
+
 def test_price_sanity():
     calm = pd.Series([10.0, 10.5, 10.4])
     jump = pd.Series([10.0, 10.1, 30.0])

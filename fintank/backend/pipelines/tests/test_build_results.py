@@ -26,6 +26,16 @@ def test_build_factor_metrics_reports_stale_rows(pipeline):
     assert result.saved == 1
 
 
+def test_build_factor_metrics_counts_stale_current_members(pipeline):
+    write_constituents(pipeline, "sp500_const", ["NEW", "OLD"])
+    write_price_json(pipeline, "sp500", "NEW", "2026-10-09")
+    write_price_json(pipeline, "sp500", "OLD", "2020-01-10")
+    write_price_json(pipeline, "sp500", "GONE", "2021-03-05")  # left the index
+    pipeline.build_price_parquets(sub_universes=["sp500"])
+    result = pipeline.build_factor_metrics(sub_universes=["sp500"])
+    assert result.detail["lists"]["sp500"] == {
+        "rows": 3, "skipped": 0, "stale": 2, "members": 2, "stale_members": 1}
+
 def test_build_factor_metrics_counts_empty_list_as_failed(pipeline):
     os.makedirs(pipeline.price_parquet_dir("daily", "nas"), exist_ok=True)
     result = pipeline.build_factor_metrics(sub_universes=["nas"])
