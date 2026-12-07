@@ -15,6 +15,7 @@ docs/superpowers/specs/2026-12-07-journal-publish-design.md.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -187,3 +188,125 @@ def card_entry(article: Article) -> dict:
         "version": article.version,
     }
     return {key: value for key, value in entry.items() if value}
+
+
+# ------------------------------------------------------------------ S3 side
+
+BUCKET = article_store.BUCKET
+PREFIX = "journal"
+INDEX_KEY = f"{PREFIX}/index.json"
+CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".md": "text/markdown; charset=utf-8",
+    ".json": "application/json",
+}
+
+
+class PublishError(Exception):
+    """Something stopped a publish before it could finish safely."""
+
+
+def _content_type(key: str) -> str:
+    return CONTENT_TYPES.get(Path(key).suffix.lower(), "application/octet-stream")
+
+
+def merge_index(live: dict, entry: dict) -> dict:
+    """The manifest with `entry` replacing its slug in place, or first if new."""
+    articles = [dict(a) for a in live.get("articles", [])]
+    for position, existing in enumerate(articles):
+        if existing.get("slug") == entry["slug"]:
+            articles[position] = dict(entry)
+            break
+    else:
+        articles.insert(0, dict(entry))
+    return {**live, "articles": articles}
+
+
+def remove_from_index(live: dict, slug: str) -> dict:
+    articles = [dict(a) for a in live.get("articles", []) if a.get("slug") != slug]
+    return {**live, "articles": articles}
+
+
+def read_index(s3, bucket: str = BUCKET) -> dict:
+    """The live manifest; empty when there is none yet."""
+    try:
+        raw = s3.get_object(Bucket=bucket, Key=INDEX_KEY)["Body"].read()
+    except s3.exceptions.NoSuchKey:
+        return {"articles": []}
+    except Exception as error:
+        raise PublishError(f"could not read {INDEX_KEY}: {error}") from error
+    try:
+        manifest = json.loads(raw)
+    except ValueError as error:
+        raise PublishError(f"{INDEX_KEY} is not valid JSON: {error}") from error
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("articles"), list):
+        raise PublishError(f"{INDEX_KEY} has no 'articles' list")
+    return manifest
+
+
+def _keys_under(s3, bucket: str, prefix: str) -> list[str]:
+    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
+    return [obj["Key"] for page in pages for obj in page.get("Contents", [])]
+
+
+def _delete(s3, bucket: str, keys: list[str]) -> None:
+    for start in range(0, len(keys), 1000):
+        chunk = keys[start:start + 1000]
+        s3.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in chunk]})
+
+
+def _put(s3, bucket: str, key: str, body: bytes) -> None:
+    s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=_content_type(key))
+
+
+def _index_body(manifest: dict) -> bytes:
+    return (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def stale_keys(article: Article, s3, bucket: str = BUCKET) -> list[str]:
+    """Objects under this article's prefix that this publish no longer ships."""
+    prefix = f"{PREFIX}/{article.slug}/"
+    keep = {f"{prefix}{rel}" for rel in article.files} | {f"{prefix}{ARTICLE}"}
+    return [key for key in _keys_under(s3, bucket, prefix) if key not in keep]
+
+
+def publish(article: Article, s3, bucket: str = BUCKET, dry_run: bool = False) -> list[str]:
+    """Upload images, then article.md, then the manifest; then drop stale files.
+
+    Returns the keys written (or that would be), in order.
+    """
+    manifest = merge_index(read_index(s3, bucket), card_entry(article))
+    prefix = f"{PREFIX}/{article.slug}/"
+    plan = [(f"{prefix}{rel}", article.folder / rel) for rel in article.files]
+    plan.append((f"{prefix}{ARTICLE}", article.folder / ARTICLE))
+    written = [key for key, _ in plan] + [INDEX_KEY]
+    if dry_run:
+        return written
+
+    for key, path in plan:
+        _put(s3, bucket, key, path.read_bytes())
+    _put(s3, bucket, INDEX_KEY, _index_body(manifest))
+    # Only after the new card is live, so the page never links a deleted file.
+    _delete(s3, bucket, stale_keys(article, s3, bucket))
+    return written
+
+
+def unpublish(slug: str, s3, bucket: str = BUCKET, dry_run: bool = False) -> list[str]:
+    """Take the card down first, then delete the article's files.
+
+    Returns the keys deleted (or that would be).
+    """
+    live = read_index(s3, bucket)
+    if not any(a.get("slug") == slug for a in live["articles"]):
+        raise PublishError(f"no article '{slug}' in {INDEX_KEY}")
+    keys = _keys_under(s3, bucket, f"{PREFIX}/{slug}/")
+    if dry_run:
+        return keys
+    _put(s3, bucket, INDEX_KEY, _index_body(remove_from_index(live, slug)))
+    _delete(s3, bucket, keys)
+    return keys

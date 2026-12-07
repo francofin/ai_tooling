@@ -1,10 +1,21 @@
 import json
+import os
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
+import boto3
 from django.test import TestCase
+from moto import mock_aws
 
-from .publish import card_entry, load_article
+from .publish import (
+    PublishError,
+    card_entry,
+    load_article,
+    merge_index,
+    publish,
+    unpublish,
+)
 
 HEADER = """---
 title: "The AI Buildout Gets Repriced"
@@ -148,3 +159,156 @@ class LoadArticleTests(TestCase):
         (folder / "images" / "fig1.png").write_bytes(b"different")
         second, _ = load_article("post", root=self.root)
         self.assertNotEqual(first.version, second.version)
+
+
+OTHERS = {
+    "articles": [
+        {"slug": "older", "title": "Older", "published": "2026-08-29",
+         "banner": "images/banner.png", "image": "images/banner.png"},
+        {"slug": "oldest", "title": "Oldest", "published": "2026-08-22"},
+    ]
+}
+BUCKET = "thetradingfloor"
+INDEX = "journal/index.json"
+FAKE_AWS = {"AWS_ACCESS_KEY_ID": "testing", "AWS_SECRET_ACCESS_KEY": "testing",
+            "AWS_SESSION_TOKEN": "testing", "AWS_DEFAULT_REGION": "us-east-1"}
+
+
+class MergeIndexTests(TestCase):
+    def test_merge_keeps_other_entries(self):
+        live = json.loads(json.dumps(OTHERS))
+        merged = merge_index(live, {"slug": "new", "title": "New", "version": "a"})
+        self.assertEqual(merged["articles"][0]["slug"], "new")
+        self.assertEqual(merged["articles"][1:], OTHERS["articles"])
+        self.assertEqual(live, OTHERS)  # not mutated
+        again = merge_index(merged, {"slug": "new", "title": "New v2", "version": "b"})
+        self.assertEqual(len(again["articles"]), 3)
+        self.assertEqual(again["articles"][0]["title"], "New v2")
+        self.assertEqual(again["articles"][1:], OTHERS["articles"])
+
+    def test_republish_of_an_older_article_keeps_its_place(self):
+        merged = merge_index(OTHERS, {"slug": "oldest", "title": "Oldest v2"})
+        self.assertEqual([a["slug"] for a in merged["articles"]], ["older", "oldest"])
+        self.assertEqual(merged["articles"][1], {"slug": "oldest", "title": "Oldest v2"})
+
+
+class Recorder:
+    """Wraps a boto3 client and records every write, in order."""
+
+    def __init__(self, client):
+        self._client = client
+        self.calls = []
+
+    def put_object(self, **kwargs):
+        self.calls.append(("put", kwargs["Key"]))
+        return self._client.put_object(**kwargs)
+
+    def delete_objects(self, **kwargs):
+        for obj in kwargs["Delete"]["Objects"]:
+            self.calls.append(("delete", obj["Key"]))
+        return self._client.delete_objects(**kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
+
+
+@mock_aws
+class PublishTests(TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, FAKE_AWS)
+        self._env.start()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.s3 = boto3.client("s3", region_name="us-east-1")
+        self.s3.create_bucket(Bucket=BUCKET)
+        self.s3.put_object(Bucket=BUCKET, Key=INDEX, Body=json.dumps(OTHERS))
+        self.s3.put_object(Bucket=BUCKET, Key="journal/older/article.md", Body=b"older")
+        self.s3.put_object(Bucket=BUCKET, Key="journal/older/images/banner.png", Body=b"b")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+        self._env.stop()
+
+    def keys(self):
+        pages = self.s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET)
+        return sorted(o["Key"] for page in pages for o in page.get("Contents", []))
+
+    def index(self):
+        return json.loads(self.s3.get_object(Bucket=BUCKET, Key=INDEX)["Body"].read())
+
+    def article(self, md=HEADER + BODY, images=None):
+        make(self.root, "post", md, images=images)
+        article, report = load_article("post", root=self.root)
+        self.assertTrue(report.ok, report.errors)
+        return article
+
+    def test_publish_uploads_in_order(self):
+        article = self.article()
+        written = publish(article, self.s3)
+        self.assertEqual(written, [
+            "journal/post/images/banner.png",
+            "journal/post/images/fig1.png",
+            "journal/post/article.md",
+            INDEX,
+        ])
+        types = {k: self.s3.head_object(Bucket=BUCKET, Key=k)["ContentType"] for k in written}
+        self.assertEqual(types["journal/post/images/fig1.png"], "image/png")
+        self.assertEqual(types["journal/post/article.md"], "text/markdown; charset=utf-8")
+        self.assertEqual(types[INDEX], "application/json")
+        self.assertEqual(self.index()["articles"][0], card_entry(article))
+        self.assertEqual(self.index()["articles"][1:], OTHERS["articles"])
+
+    def test_dry_run_writes_nothing(self):
+        before_keys = self.keys()
+        before_index = self.s3.get_object(Bucket=BUCKET, Key=INDEX)["Body"].read()
+        written = publish(self.article(), self.s3, dry_run=True)
+        self.assertIn(INDEX, written)
+        self.assertEqual(self.keys(), before_keys)
+        self.assertEqual(self.s3.get_object(Bucket=BUCKET, Key=INDEX)["Body"].read(), before_index)
+
+    def test_republish_deletes_stale_files_after_index(self):
+        md = HEADER + BODY + "\n![Old](images/old.png)\n"
+        publish(self.article(md, images={"banner.png": b"b", "fig1.png": b"f", "old.png": b"o"}), self.s3)
+        (self.root / "post" / "images" / "old.png").unlink()
+        recorder = Recorder(self.s3)
+        publish(self.article(), recorder)
+        self.assertNotIn("journal/post/images/old.png", self.keys())
+        self.assertIn("journal/older/images/banner.png", self.keys())
+        self.assertIn("journal/older/article.md", self.keys())
+        order = recorder.calls
+        self.assertLess(order.index(("put", INDEX)),
+                        order.index(("delete", "journal/post/images/old.png")))
+        self.assertEqual([c for c in order if c[0] == "delete"],
+                         [("delete", "journal/post/images/old.png")])
+
+    def test_missing_manifest_starts_empty(self):
+        self.s3.delete_object(Bucket=BUCKET, Key=INDEX)
+        publish(self.article(), self.s3)
+        self.assertEqual([a["slug"] for a in self.index()["articles"]], ["post"])
+
+    def test_unreadable_manifest_uploads_nothing(self):
+        self.s3.put_object(Bucket=BUCKET, Key=INDEX, Body=b"not json")
+        with self.assertRaises(PublishError):
+            publish(self.article(), self.s3)
+        self.assertFalse([k for k in self.keys() if k.startswith("journal/post/")])
+
+    def test_unpublish_removes_card_then_files(self):
+        publish(self.article(), self.s3)
+        recorder = Recorder(self.s3)
+        deleted = unpublish("post", recorder)
+        self.assertEqual(sorted(deleted), [
+            "journal/post/article.md",
+            "journal/post/images/banner.png",
+            "journal/post/images/fig1.png",
+        ])
+        self.assertEqual(recorder.calls[0], ("put", INDEX))
+        self.assertEqual(self.index(), OTHERS)
+        self.assertFalse([k for k in self.keys() if k.startswith("journal/post/")])
+        self.assertIn("journal/older/article.md", self.keys())
+
+    def test_unpublish_unknown_slug_raises(self):
+        before = self.keys()
+        with self.assertRaisesRegex(PublishError, "nope"):
+            unpublish("nope", self.s3)
+        self.assertEqual(self.keys(), before)
+        self.assertEqual(self.index(), OTHERS)
