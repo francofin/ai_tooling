@@ -111,6 +111,8 @@ def publish(pid: str, build_id: str, s3, bucket: str = contract.BUCKET,
                            "a failed build is never published")
     if (manifest.get("portfolio_id"), manifest.get("build_id")) != (pid, build_id):
         raise PublishError("manifest does not match the portfolio and build id")
+    if not isinstance(manifest.get("name"), str) or not manifest["name"].strip():
+        raise PublishError("manifest has no portfolio name")
 
     names = manifest.get("files", {}).get("public", [])
     unknown = [n for n in names if n not in contract.PUBLIC_FILES]
@@ -182,7 +184,14 @@ def unpublish(pid: str, s3, bucket: str = contract.BUCKET, dry_run: bool = False
     _put(s3, bucket, contract.LIVE_INDEX_KEY, _index_body({**index, "portfolios": remaining}))
     for start in range(0, len(keys), 1000):
         chunk = keys[start:start + 1000]
-        s3.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in chunk]})
+        response = s3.delete_objects(Bucket=bucket,
+                                     Delete={"Objects": [{"Key": k} for k in chunk]})
+        errors = response.get("Errors") or []
+        if errors:
+            failed = ", ".join(f"{e.get('Key')} ({e.get('Code')})" for e in errors[:5])
+            raise PublishError(f"{len(errors)} live file(s) could not be deleted: {failed}; "
+                               "the index entry is already removed, so nothing links to them; "
+                               "delete them by hand")
     return keys
 
 

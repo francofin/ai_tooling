@@ -17,6 +17,9 @@ to S3.
 ## Weekly routine
 
 1. The Saturday data pipeline run is published (owner approves, as usual).
+   The weekly build runs after Monday's close (Monday evening or Tuesday), so
+   the decision taken on Friday's close is booked at Monday's close in the
+   same build.
 2. Log in to AWS:
 
    ```bash
@@ -45,6 +48,20 @@ to S3.
    It refuses a build whose checks failed, a build that is not in the staging
    index, and any file that fails validation. The live index is written last.
    On an expired login it prints `Run: aws sso login --profile fintank`.
+
+## Discarding a staged build
+
+A staged build that should not be reviewed or published can be removed. Dry run
+first:
+
+```bash
+FINTANK_BACKEND=$PWD ../../.venv/bin/python class_files/model_portfolios/stage.py --discard small_cap 20261212-0930 --dry-run
+FINTANK_BACKEND=$PWD ../../.venv/bin/python class_files/model_portfolios/stage.py --discard small_cap 20261212-0930
+```
+
+It asks for confirmation (`--yes` skips the question), removes the build from the
+staging index first, then deletes its staged files. It refuses the build that is
+currently published. The next build continues from the latest build still staged.
 
 ## Taking a portfolio down
 
