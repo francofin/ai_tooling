@@ -1,5 +1,7 @@
 /** Display helpers for the review components. The files carry "inf" where a ratio has no denominator. */
 
+export const titleCase = (key) => String(key).replace(/_/g, ' ')
+
 export const isInf = (value) => value === 'inf' || value === '-inf'
 
 export const isMissing = (value) => value === null || value === undefined || Number.isNaN(value)
@@ -10,6 +12,12 @@ export const formatValue = (value, digits = 2) => {
   if (isMissing(value) || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'yes' : 'no'
   if (typeof value === 'number') return value.toFixed(digits)
+  if (Array.isArray(value)) return value.map((item) => formatValue(item, digits)).join(', ')
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .map(([key, item]) => `${titleCase(key)} ${formatValue(item, digits)}`)
+      .join(', ')
+  }
   return String(value)
 }
 
@@ -26,7 +34,5 @@ export const sortableNumber = (value) => {
   if (typeof value === 'boolean') return value ? 1 : 0
   return value
 }
-
-export const titleCase = (key) => String(key).replace(/_/g, ' ')
 
 export const VERDICT_VARIANT = { pass: 'success', warn: 'warning', fail: 'danger' }

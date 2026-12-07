@@ -8,11 +8,10 @@ import { useSortedTable } from '@hooks/useSortedTable'
 import NotInBuild from './NotInBuild'
 import { formatValue, sortableNumber, titleCase } from './format'
 
-const FLAGS = ['gate_pass', 'debt_stop_pass', 'liquidity_pass', 'eligible']
-
-const componentKeysOf = (rows) => {
+/** Every key found under row[field] across the rows, in first-seen order. */
+const nestedKeysOf = (rows, field) => {
   const keys = []
-  rows.forEach((row) => Object.keys(row.components || {}).forEach((key) => !keys.includes(key) && keys.push(key)))
+  rows.forEach((row) => Object.keys(row[field] || {}).forEach((key) => !keys.includes(key) && keys.push(key)))
   return keys
 }
 
@@ -23,9 +22,10 @@ const Flag = ({ value }) =>
     <span className={value ? 'text-success' : 'text-danger'}>{value ? '✓' : '✗'}</span>
   )
 
-/** One country's rows. Component columns are named by whatever keys the file carries. */
+/** One country's rows. Component and flag columns are named by whatever keys the file carries. */
 const CountryTable = ({ rows }) => {
-  const componentKeys = useMemo(() => componentKeysOf(rows), [rows])
+  const componentKeys = useMemo(() => nestedKeysOf(rows, 'components'), [rows])
+  const flagKeys = useMemo(() => nestedKeysOf(rows, 'flags'), [rows])
 
   const columns = useMemo(
     () => [
@@ -35,10 +35,10 @@ const CountryTable = ({ rows }) => {
       { key: 'sector', label: 'Sector', type: 'string' },
       { key: 'score', label: 'Score', type: 'number' },
       ...componentKeys.map((key) => ({ key: `c_${key}`, label: titleCase(key), type: 'number' })),
-      ...FLAGS.map((key) => ({ key, label: titleCase(key.replace('_pass', '')), type: 'number' })),
+      ...flagKeys.map((key) => ({ key: `f_${key}`, label: titleCase(key), type: 'number' })),
       { key: 'held', label: 'Held', type: 'number' },
     ],
-    [componentKeys],
+    [componentKeys, flagKeys],
   )
 
   // Sortable copies: "inf" becomes a finite stand-in so it orders above every number.
@@ -49,14 +49,15 @@ const CountryTable = ({ rows }) => {
         componentKeys.forEach((key) => {
           flat[`c_${key}`] = sortableNumber(row.components?.[key])
         })
-        FLAGS.concat('held').forEach((key) => {
-          flat[key] = sortableNumber(row[key])
+        flagKeys.forEach((key) => {
+          flat[`f_${key}`] = sortableNumber(row.flags?.[key])
         })
+        flat.held = sortableNumber(row.held)
         flat.rank = sortableNumber(row.rank)
         flat.score = sortableNumber(row.score)
         return flat
       }),
-    [rows, componentKeys],
+    [rows, componentKeys, flagKeys],
   )
 
   const table = useSortedTable(data, columns, { initialSortKey: 'rank', initialRowsPerPage: 25 })
@@ -91,9 +92,9 @@ const CountryTable = ({ rows }) => {
                   {componentKeys.map((key) => (
                     <td key={key}>{formatValue(row.components?.[key], 3)}</td>
                   ))}
-                  {FLAGS.map((key) => (
-                    <td key={key}>
-                      <Flag value={row[key]} />
+                  {flagKeys.map((key) => (
+                    <td key={`f_${key}`}>
+                      <Flag value={row.flags?.[key]} />
                     </td>
                   ))}
                   <td>{row.held ? '●' : ''}</td>

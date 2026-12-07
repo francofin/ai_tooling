@@ -131,13 +131,41 @@ class PublishTests(TestCase):
             with self.assertRaises(PublishError):
                 publish(pid, bid, self.s3)
 
-    def test_forbidden_key_refused(self):
+    def test_unlisted_key_refused(self):
         payloads = public_payloads()
-        payloads["trades.json"] = {"rows": [{"reason": "x"}]}
+        payloads["trades.json"] = {"rows": [{"extra": "x"}]}
         self.stage(payloads=payloads)
-        with self.assertRaisesRegex(PublishError, "forbidden key"):
+        with self.assertRaisesRegex(PublishError, "key 'rows.extra' is not allowed"):
             publish(PID, BID, self.s3)
         self.assertEqual(self.live_index(), {"portfolios": [OTHER]})
+
+    def test_manifest_without_a_name_refused(self):
+        prefix = contract.staging_prefix(PID, BID)
+        for bad in (None, "", "   ", 7):
+            manifest = json.loads(self.s3.get_object(
+                Bucket=contract.BUCKET, Key=f"{prefix}/manifest.json")["Body"].read())
+            manifest["name"] = bad
+            self.put(f"{prefix}/manifest.json", manifest)
+            with self.assertRaisesRegex(PublishError, "name"):
+                publish(PID, BID, self.s3)
+        self.assertEqual(self.live_index(), {"portfolios": [OTHER]})
+
+    def test_unpublish_raises_when_a_delete_fails(self):
+        publish(PID, BID, self.s3)
+        real_del = self.s3.delete_objects
+
+        class PartlyFailing:
+            def __getattr__(_, n):
+                return getattr(self.s3, n)
+
+            def delete_objects(_, **kw):
+                response = real_del(**kw)
+                key = kw["Delete"]["Objects"][0]["Key"]
+                return {**response, "Errors": [{"Key": key, "Code": "AccessDenied",
+                                                "Message": "Access Denied"}]}
+
+        with self.assertRaisesRegex(PublishError, "AccessDenied"):
+            unpublish(PID, PartlyFailing(), yes=True)
 
     def test_missing_public_file_refused(self):
         self.s3.delete_object(Bucket=contract.BUCKET,

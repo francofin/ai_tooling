@@ -4,18 +4,30 @@ import { Badge, Card, Table } from 'react-bootstrap'
 import NotInBuild from './NotInBuild'
 import { formatValue, titleCase } from './format'
 
-const SETTING_KEYS_HIDDEN = new Set(['fit_period', 'grid'])
+// Shown by their own parts of the panel; every other key is listed as it comes.
+const LAID_OUT = new Set(['fit_period', 'grid', 'chosen', 'live_settings', 'manual_settings'])
+
+const isMissingValue = (value) => value === null || value === undefined || value === ''
 
 const range = (pair) => (Array.isArray(pair) ? pair.join(' to ') : '—')
 
 const Settings = ({ title, settings }) =>
   settings ? (
     <p className="mb-1">
-      <strong>{title}:</strong>{' '}
-      {Object.entries(settings)
-        .map(([key, value]) => `${titleCase(key)} ${formatValue(value)}`)
-        .join(', ')}
+      <strong>{title}:</strong> {formatValue(settings)}
     </p>
+  ) : null
+
+/** Values set by hand rather than chosen on the fit period: { values, set_by_owner }. */
+const ManualSettings = ({ manual }) =>
+  manual ? (
+    <div className="mt-2">
+      <strong>Set by hand</strong>{' '}
+      <Badge bg={manual.set_by_owner ? 'success' : 'warning'} text={manual.set_by_owner ? undefined : 'dark'}>
+        {manual.set_by_owner ? 'set by owner' : 'proposal'}
+      </Badge>
+      <div className="fs-13px">{formatValue(manual.values)}</div>
+    </div>
   ) : null
 
 const ResearchPanel = ({ research }) => {
@@ -26,10 +38,7 @@ const ResearchPanel = ({ research }) => {
   const chosen = research.chosen || {}
   const isChosen = (row) =>
     Object.keys(chosen).length > 0 && Object.entries(chosen).every(([key, value]) => row[key] === value)
-  const liquidity = research.liquidity
-  const extra = Object.keys(research).filter(
-    (key) => !SETTING_KEYS_HIDDEN.has(key) && typeof research[key] === 'string' && research[key],
-  )
+  const extra = Object.keys(research).filter((key) => !LAID_OUT.has(key) && !isMissingValue(research[key]))
 
   return (
     <Card className="border-0 shadow-sm mb-4">
@@ -37,7 +46,7 @@ const ResearchPanel = ({ research }) => {
         <h5 className="mb-1">Research</h5>
         <p className="text-muted fs-13px">
           Settings are chosen on the fit period only ({range(research.fit_period)}).
-          {extra.map((key) => ` ${titleCase(key)}: ${research[key]}.`)}
+          {extra.map((key) => ` ${titleCase(key)}: ${formatValue(research[key])}.`)}
         </p>
         <div className="table-responsive">
           <Table size="sm" className="align-middle text-end fs-13px">
@@ -63,23 +72,7 @@ const ResearchPanel = ({ research }) => {
         </div>
         <Settings title="Chosen settings (highlighted)" settings={research.chosen} />
         <Settings title="Settings used for live weeks" settings={research.live_settings} />
-        {liquidity ? (
-          <div className="mt-2">
-            <strong>Liquidity thresholds</strong>{' '}
-            <Badge
-              bg={liquidity.set_by_owner ? 'success' : 'warning'}
-              text={liquidity.set_by_owner ? undefined : 'dark'}
-            >
-              {liquidity.set_by_owner ? 'set by owner' : 'proposal'}
-            </Badge>
-            <div className="fs-13px">
-              {Object.entries(liquidity)
-                .filter(([key]) => key !== 'set_by_owner')
-                .map(([key, value]) => `${titleCase(key)} ${formatValue(value)}`)
-                .join(', ')}
-            </div>
-          </div>
-        ) : null}
+        <ManualSettings manual={research.manual_settings} />
       </Card.Body>
     </Card>
   )

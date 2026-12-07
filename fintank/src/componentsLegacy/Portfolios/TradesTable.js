@@ -6,23 +6,33 @@ import { formatPct } from './format'
 
 const keyOf = (row) => `${row.date}|${row.symbol}|${row.action}`
 
-/** This week's trades: the rows on the latest trade date, with the reason merged in from the review file. */
+/** The heading names the latest trade date and its segment(s), e.g. "Trades on 2026-12-14 (live)". */
+const headingOf = (latest, rows) => {
+  if (!latest) return 'Latest trades'
+  const segments = [...new Set(rows.map((row) => row.segment).filter(Boolean))]
+  return `Trades on ${latest}${segments.length ? ` (${segments.join(', ')})` : ''}`
+}
+
+/** The latest trades: the rows on the latest trade date, with the reason merged in from the review file. */
 const TradesTable = ({ trades, reasons }) => {
-  const rows = useMemo(() => {
-    if (!trades?.rows) return null
-    const latest = trades.rows.reduce((max, row) => (row.date > max ? row.date : max), '')
+  const { rows, latest } = useMemo(() => {
+    if (!trades?.rows) return { rows: null, latest: null }
+    const last = trades.rows.reduce((max, row) => (row.date > max ? row.date : max), '')
     const reasonByKey = new Map((reasons?.rows || []).map((row) => [keyOf(row), row.rule]))
-    return trades.rows
-      .filter((row) => row.date === latest)
-      .map((row) => ({ ...row, rule: reasonByKey.get(keyOf(row)) }))
+    return {
+      latest: last,
+      rows: trades.rows
+        .filter((row) => row.date === last)
+        .map((row) => ({ ...row, rule: reasonByKey.get(keyOf(row)) })),
+    }
   }, [trades, reasons])
 
-  if (!rows) return <NotInBuild title="This week's trades" file="trades.json" />
+  if (!rows) return <NotInBuild title="Latest trades" file="trades.json" />
 
   return (
     <Card className="border-0 shadow-sm mb-4">
       <Card.Body>
-        <h5 className="mb-1">This week&apos;s trades</h5>
+        <h5 className="mb-1">{headingOf(latest, rows)}</h5>
         {!reasons?.rows ? (
           <p className="text-muted fs-13px">Reasons are not in this build (trade_reasons.json).</p>
         ) : null}
