@@ -14,14 +14,27 @@ docs/superpowers/specs/2026-12-07-journal-publish-design.md.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
 import re
+import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from . import article_store
+import botocore.exceptions
+
+if __name__ == "__main__":
+    # Run as `python -m journal.publish`: article_store reads Django settings at
+    # import time, so configure Django before importing it.
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "fintank_backend.settings")
+    import django
+
+    django.setup()
+
+from . import article_store  # noqa: E402
 
 JOURNALS_DIR = Path(__file__).resolve().parents[1] / "class_files" / "journals"
 
@@ -207,6 +220,15 @@ CONTENT_TYPES = {
 }
 
 
+# An expired or missing AWS login; main() turns these into one clear hint.
+LOGIN_ERRORS = (
+    botocore.exceptions.NoCredentialsError,
+    botocore.exceptions.TokenRetrievalError,
+    botocore.exceptions.SSOTokenLoadError,
+    botocore.exceptions.UnauthorizedSSOTokenError,
+)
+
+
 class PublishError(Exception):
     """Something stopped a publish before it could finish safely."""
 
@@ -238,6 +260,8 @@ def read_index(s3, bucket: str = BUCKET) -> dict:
         raw = s3.get_object(Bucket=bucket, Key=INDEX_KEY)["Body"].read()
     except s3.exceptions.NoSuchKey:
         return {"articles": []}
+    except LOGIN_ERRORS:
+        raise
     except Exception as error:
         raise PublishError(f"could not read {INDEX_KEY}: {error}") from error
     try:
@@ -310,3 +334,105 @@ def unpublish(slug: str, s3, bucket: str = BUCKET, dry_run: bool = False) -> lis
     _put(s3, bucket, INDEX_KEY, _index_body(remove_from_index(live, slug)))
     _delete(s3, bucket, keys)
     return keys
+
+
+# ------------------------------------------------------------------ command line
+
+SITE = "https://www.thefintank.com/research-posts"
+
+
+def _client():
+    import boto3
+
+    return boto3.Session(profile_name=os.environ.get("AWS_PROFILE", "fintank")).client("s3")
+
+
+def _print_report(report: Report) -> None:
+    for error in report.errors:
+        print(f"ERROR    {error}")
+    for warning in report.warnings:
+        print(f"WARNING  {warning}")
+
+
+def _publish(args, s3, root: Path) -> int:
+    article, report = load_article(args.slug, root=root)
+    _print_report(report)
+    if article is None:
+        print("\nNothing uploaded. Fix the errors above and run it again.")
+        return 1
+
+    card = card_entry(article)
+    print("\nCard:")
+    for key, value in card.items():
+        print(f"  {key:<12} {value}")
+    written = publish(article, s3, dry_run=args.dry_run)
+    stale = stale_keys(article, s3) if args.dry_run else []
+    label = "DRY RUN: would upload" if args.dry_run else "Uploaded"
+    print(f"\n{label} {len(written)} file(s), card list last:")
+    for key in written:
+        print(f"  {key}")
+    if stale and args.dry_run:
+        print("Would then delete files this version no longer uses:")
+        for key in stale:
+            print(f"  {key}")
+    if args.dry_run:
+        print("\nDRY RUN: nothing was written.")
+    else:
+        print(f"\nLive at {SITE}/{article.slug} within 10 minutes (the card list refreshes every 10).")
+    return 0
+
+
+def _unpublish(args, s3, stdin) -> int:
+    slug = args.unpublish
+    keys = unpublish(slug, s3, dry_run=True)
+    print(f"Unpublish '{slug}': remove its card, then delete {len(keys)} file(s):")
+    for key in keys:
+        print(f"  {key}")
+    if args.dry_run:
+        print("\nDRY RUN: nothing was changed.")
+        return 0
+    if not args.yes:
+        print("Type y to go ahead: ", end="", flush=True)
+        if stdin.readline().strip().lower() not in ("y", "yes"):
+            print("Cancelled; nothing changed.")
+            return 1
+    unpublish(slug, s3)
+    print(f"Done. The card disappears from {SITE} within 10 minutes; "
+          "S3 keeps the old versions for 30 days.")
+    return 0
+
+
+def main(argv: list[str] | None = None, s3=None, root: Path = JOURNALS_DIR, stdin=sys.stdin) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m journal.publish",
+        description="Publish a research post from class_files/journals/<slug>/ to /research-posts.",
+    )
+    parser.add_argument("slug", nargs="?", help="the article folder name")
+    parser.add_argument("--dry-run", action="store_true", help="check and show what would happen; write nothing")
+    parser.add_argument("--unpublish", metavar="SLUG", help="take an article down: its card, then its files")
+    parser.add_argument("--yes", action="store_true", help="with --unpublish: don't ask to confirm")
+    parser.add_argument("--root", type=Path, default=None, help=f"articles folder (default {JOURNALS_DIR})")
+    try:
+        args = parser.parse_args(argv)
+        if bool(args.slug) == bool(args.unpublish):
+            parser.error("give an article slug, or --unpublish <slug>")
+    except SystemExit as stop:
+        return int(stop.code or 0)
+
+    root = args.root or root
+    try:
+        s3 = s3 or _client()
+        if args.unpublish:
+            return _unpublish(args, s3, stdin)
+        return _publish(args, s3, root)
+    except PublishError as error:
+        print(f"ERROR    {error}")
+        return 1
+    except LOGIN_ERRORS:
+        print("ERROR    your AWS login has expired or is missing.")
+        print("Run: aws sso login --profile fintank")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

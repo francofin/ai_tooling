@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -12,6 +14,7 @@ from .publish import (
     PublishError,
     card_entry,
     load_article,
+    main,
     merge_index,
     publish,
     unpublish,
@@ -312,3 +315,95 @@ class PublishTests(TestCase):
             unpublish("nope", self.s3)
         self.assertEqual(self.keys(), before)
         self.assertEqual(self.index(), OTHERS)
+
+
+@mock_aws
+class CliTests(TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, FAKE_AWS)
+        self._env.start()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.s3 = boto3.client("s3", region_name="us-east-1")
+        self.s3.create_bucket(Bucket=BUCKET)
+        self.s3.put_object(Bucket=BUCKET, Key=INDEX, Body=json.dumps(OTHERS))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+        self._env.stop()
+
+    def run_cli(self, argv, stdin=""):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(argv, s3=self.s3, root=self.root, stdin=io.StringIO(stdin))
+        return code, out.getvalue()
+
+    def exists(self, key):
+        return "Contents" in self.s3.list_objects_v2(Bucket=BUCKET, Prefix=key)
+
+    def test_dry_run_prints_plan_and_card_returns_0(self):
+        make(self.root, "post", HEADER + BODY)
+        code, out = self.run_cli(["post", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("DRY RUN", out)
+        for key in ("journal/post/images/fig1.png", "journal/post/article.md", INDEX):
+            self.assertIn(key, out)
+        self.assertIn("The AI Buildout Gets Repriced", out)
+        self.assertFalse(self.exists("journal/post/"))
+
+    def test_errors_print_and_return_1(self):
+        make(self.root, "post", HEADER + BODY + "\n![x](images/nope.png)\n")
+        code, out = self.run_cli(["post"])
+        self.assertEqual(code, 1)
+        self.assertIn("images/nope.png", out)
+        self.assertFalse(self.exists("journal/post/"))
+
+    def test_warnings_printed_but_publishes(self):
+        make(self.root, "post", HEADER + BODY,
+             images={"banner.png": b"b", "fig1.png": b"f", "spare.png": b"s"})
+        code, out = self.run_cli(["post"])
+        self.assertEqual(code, 0)
+        self.assertIn("WARNING", out)
+        self.assertTrue(self.exists("journal/post/article.md"))
+
+    def test_unpublish_asks_for_confirmation(self):
+        make(self.root, "post", HEADER + BODY)
+        self.run_cli(["post"])
+        code, _ = self.run_cli(["--unpublish", "post"], stdin="n\n")
+        self.assertEqual(code, 1)
+        self.assertTrue(self.exists("journal/post/article.md"))
+        code, _ = self.run_cli(["--unpublish", "post"], stdin="y\n")
+        self.assertEqual(code, 0)
+        self.assertFalse(self.exists("journal/post/"))
+        self.run_cli(["post"])
+        code, _ = self.run_cli(["--unpublish", "post", "--yes"])
+        self.assertEqual(code, 0)
+        self.assertFalse(self.exists("journal/post/"))
+
+    def test_published_output_says_when_it_shows(self):
+        make(self.root, "post", HEADER + BODY)
+        code, out = self.run_cli(["post"])
+        self.assertEqual(code, 0)
+        self.assertIn("https://www.thefintank.com/research-posts/post", out)
+        self.assertIn("within 10 minutes", out)
+
+    def test_usage_error_returns_2(self):
+        code, _ = self.run_cli([])
+        self.assertEqual(code, 2)
+
+
+class EntryPointTests(TestCase):
+    def test_runs_as_a_module(self):
+        """`python -m journal.publish` must configure Django before importing
+        article_store, which reads settings at import time."""
+        import subprocess
+        import sys
+
+        backend = Path(__file__).resolve().parents[1]
+        env = {k: v for k, v in os.environ.items() if k != "DJANGO_SETTINGS_MODULE"}
+        done = subprocess.run(
+            [sys.executable, "-m", "journal.publish", "--help"],
+            cwd=backend, env=env, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr[-800:])
+        self.assertIn("--unpublish", done.stdout)
