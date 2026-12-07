@@ -38,6 +38,7 @@ urlpatterns = [
     path("api/", include("backtester.urls")),
     path("api/", include("billing.urls")),
     path("api/", include("journal.urls")),
+    path("api/", include("portfolios.urls")),
     path("api/", include("news.urls")),
     path("api/auth/token/", ThrottledTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/auth/token/refresh/", ThrottledTokenRefreshView.as_view(), name="token_refresh"),
