@@ -17,9 +17,14 @@ Contract:
 * Turnover = sum over symbols of |target - drifted|; cost = turnover x bps /
   10,000, taken off both `nav` and `index`. The first target is charged too:
   the account opens in cash.
-* A target with positive weight on a symbol whose price is NaN on `d` raises
-  `ValueError` naming the symbol.
-* A held symbol with a NaN (or missing) return on a day earns 0 that day.
+* Inside a symbol's span (first to last valid price) a NaN is a market
+  holiday: the last price carries forward, so a move across the gap lands on
+  the day prices resume and a target on the holiday is valid.
+* A target with positive weight on a symbol with no price on `d` even after
+  that carry-forward (before its first or after its last price) raises
+  `ValueError` naming the symbol. Non-finite target weights raise too.
+* A held symbol with a NaN (or missing) return on a day earns 0 that day; after
+  its last price that is every day.
 * `rebalance_events` carry `trigger="schedule"`; `composition_events` is empty;
   `cash_flows` is `[(start, -initial), (end, nav)]`.
 """
@@ -68,6 +73,12 @@ def drift(weights: dict[str, float],
     return drifted, portfolio_return
 
 
+def _span_filled(prices: pd.DataFrame) -> pd.DataFrame:
+    """Forward-fill each symbol inside its own span; NaN stays outside it."""
+    inside = prices.ffill().notna() & prices.bfill().notna()
+    return prices.ffill().where(inside)
+
+
 def _validated_targets(targets, prices: pd.DataFrame) -> dict:
     """Targets keyed by Timestamp, checked against the price frame."""
     checked = {}
@@ -76,6 +87,8 @@ def _validated_targets(targets, prices: pd.DataFrame) -> dict:
         if date not in prices.index:
             raise ValueError(f"Target date {date.date()} is not a price date.")
         for symbol, weight in weights.items():
+            if not math.isfinite(weight):
+                raise ValueError(f"Non-finite target {weight} for {symbol} on {date.date()}.")
             if weight < 0:
                 raise ValueError(f"Negative target {weight} for {symbol} on {date.date()}.")
             if weight <= WEIGHT_EPSILON:
@@ -99,9 +112,10 @@ def run_weight_schedule(prices: pd.DataFrame,
                         targets: dict[pd.Timestamp, dict[str, float]],
                         cost_bps: float = 25.0,
                         initial_amount: float = 10_000.0) -> BacktestResult:
+    """Simulate `targets` over `prices` per the module contract; `result.returns` are before costs on rebalance days, as in backtest.py."""
     if not targets:
         raise ValueError('The schedule has no target dates.')
-    prices = prices.sort_index()
+    prices = _span_filled(prices.sort_index())
     schedule = _validated_targets(targets, prices)
     start = min(schedule)
     window = prices.loc[start:]

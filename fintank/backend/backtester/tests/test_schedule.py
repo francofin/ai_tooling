@@ -85,12 +85,12 @@ class CostTests(TestCase):
 class ValidationTests(TestCase):
 
     def test_target_on_missing_price_raises(self):
+        # B has no price on the target date, and none before it to carry
+        # forward (an interior gap is a holiday; see the holiday test below).
         prices = _frame({'A': [100.0, 101.0, 102.0],
-                         'B': [50.0, np.nan, 52.0]})
-        dates = prices.index
+                         'B': [np.nan, 51.0, 52.0]})
         with self.assertRaises(ValueError) as caught:
-            run_weight_schedule(prices, {dates[0]: {'A': 0.5, 'B': 0.5},
-                                         dates[1]: {'A': 0.5, 'B': 0.5}})
+            run_weight_schedule(prices, {prices.index[0]: {'A': 0.5, 'B': 0.5}})
         self.assertIn('B', str(caught.exception))
 
     def test_targets_above_one_raise(self):
@@ -99,12 +99,51 @@ class ValidationTests(TestCase):
             run_weight_schedule(prices, {prices.index[0]: {'A': 0.7, 'B': 0.4}})
 
     def test_held_symbol_with_missing_return_earns_zero(self):
-        prices = _frame({'A': [100.0, np.nan, 100.0, 110.0]})
+        # Day 1 is a holiday for A's market: no move that day, and the +10%
+        # across the gap lands on day 2 when prices resume.
+        prices = _frame({'A': [100.0, np.nan, 110.0, 110.0]})
         result = run_weight_schedule(prices, {prices.index[0]: {'A': 1.0}},
                                      cost_bps=0)
-        # Days 1 and 2 have no computable return (NaN price, then a return
-        # off a NaN): both earn 0. Day 3 is a normal +10%.
-        np.testing.assert_allclose(result.returns, [0.0, 0.0, 0.0, 0.10])
+        np.testing.assert_allclose(result.returns, [0.0, 0.0, 0.10, 0.0], atol=1e-15)
+        self.assertAlmostEqual(result.index[-1], 1.10, places=12)
+
+    def test_held_symbol_earns_zero_after_its_last_price(self):
+        prices = _frame({'A': [100.0, 110.0, np.nan, np.nan],
+                         'B': [50.0, 50.0, 50.0, 50.0]})
+        result = run_weight_schedule(prices, {prices.index[0]: {'A': 1.0}},
+                                     cost_bps=0)
+        np.testing.assert_allclose(result.returns, [0.0, 0.10, 0.0, 0.0], atol=1e-15)
+
+    def test_target_on_a_holiday_inside_the_span_is_valid(self):
+        prices = _frame({'A': [100.0, np.nan, 110.0],
+                         'B': [50.0, 51.0, 52.0]})
+        dates = prices.index
+        result = run_weight_schedule(prices, {dates[0]: {'B': 1.0},
+                                              dates[1]: {'A': 0.5, 'B': 0.5}},
+                                     cost_bps=0)
+        self.assertAlmostEqual(result.returns[2], 0.5 * 0.10 + 0.5 * (52 / 51 - 1),
+                               places=12)
+
+    def test_target_before_first_price_raises(self):
+        prices = _frame({'A': [100.0, 101.0, 102.0],
+                         'C': [np.nan, np.nan, 30.0]})
+        with self.assertRaises(ValueError) as caught:
+            run_weight_schedule(prices, {prices.index[1]: {'A': 0.5, 'C': 0.5}})
+        self.assertIn('C', str(caught.exception))
+
+    def test_target_after_last_price_raises(self):
+        prices = _frame({'A': [100.0, 101.0, 102.0],
+                         'D': [30.0, np.nan, np.nan]})
+        with self.assertRaises(ValueError) as caught:
+            run_weight_schedule(prices, {prices.index[0]: {'A': 1.0},
+                                         prices.index[2]: {'A': 0.5, 'D': 0.5}})
+        self.assertIn('D', str(caught.exception))
+
+    def test_non_finite_target_raises(self):
+        prices = _frame({'A': [100.0, 101.0]})
+        for bad in (float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                run_weight_schedule(prices, {prices.index[0]: {'A': bad}})
 
 
 class ResultShapeTests(TestCase):
