@@ -1,6 +1,7 @@
 import React from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
+import ErrorPage from 'next/error'
 import { Alert, Badge, Container, Spinner, Table } from 'react-bootstrap'
 
 import { VERDICT_VARIANT } from '@componentsLegacy/Portfolios/format'
@@ -21,7 +22,9 @@ export async function getStaticProps() {
 }
 
 const PortfolioReviewList = () => {
-  const { builds, loading, error } = usePortfolioReview()
+  const { builds, loading, notFound, error } = usePortfolioReview()
+
+  if (notFound) return <ErrorPage statusCode={404} />
 
   return (
     <>

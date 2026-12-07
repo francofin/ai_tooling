@@ -24,7 +24,8 @@ const ResearchPanel = ({ research }) => {
   const gridKeys = []
   research.grid.forEach((row) => Object.keys(row).forEach((key) => !gridKeys.includes(key) && gridKeys.push(key)))
   const chosen = research.chosen || {}
-  const isChosen = (row) => Object.entries(chosen).every(([key, value]) => row[key] === value)
+  const isChosen = (row) =>
+    Object.keys(chosen).length > 0 && Object.entries(chosen).every(([key, value]) => row[key] === value)
   const liquidity = research.liquidity
   const extra = Object.keys(research).filter(
     (key) => !SETTING_KEYS_HIDDEN.has(key) && typeof research[key] === 'string' && research[key],

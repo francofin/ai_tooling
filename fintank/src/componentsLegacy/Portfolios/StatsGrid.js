@@ -25,9 +25,13 @@ const StatsGrid = ({ summary, currency }) => {
   const keys = []
   SEGMENTS.forEach(([segment]) => {
     Object.entries(portfolio[segment] || {}).forEach(([key, value]) => {
-      if (typeof value !== 'object' && !keys.includes(key)) keys.push(key)
+      if ((value === null || typeof value !== 'object') && !keys.includes(key)) keys.push(key)
     })
   })
+
+  const portfolioYears = portfolio.full?.calendar_year_returns || {}
+  const benchmarkYears = benchmark.full?.calendar_year_returns || {}
+  const years = Array.from(new Set([...Object.keys(portfolioYears), ...Object.keys(benchmarkYears)])).sort()
 
   return (
     <Card className="border-0 shadow-sm mb-4">
@@ -69,6 +73,31 @@ const StatsGrid = ({ summary, currency }) => {
             </tbody>
           </Table>
         </div>
+        {years.length ? (
+          <>
+            <h6 className="mt-3">Calendar-year returns ({currency}, full period)</h6>
+            <div className="table-responsive">
+              <Table size="sm" className="align-middle text-end">
+                <thead>
+                  <tr>
+                    <th className="text-start">Year</th>
+                    <th>Portfolio</th>
+                    <th>Benchmark</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {years.map((year) => (
+                    <tr key={year}>
+                      <td className="text-start">{year}</td>
+                      <td>{formatPct(portfolioYears[year])}</td>
+                      <td>{formatPct(benchmarkYears[year])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </>
+        ) : null}
       </Card.Body>
     </Card>
   )

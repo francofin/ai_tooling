@@ -23,6 +23,10 @@ export default async function handler(req, res) {
   }
 
   const segments = Array.isArray(req.query.path) ? req.query.path : [req.query.path]
+  // Only the staff review routes are reachable, and no path tricks.
+  if (segments[0] !== 'review' || segments.some((s) => !s || s === '.' || s === '..' || /[\\/]/.test(s))) {
+    return res.status(404).json(NOT_FOUND)
+  }
   const url = `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/portfolios/${segments.join('/')}/`
 
   try {
@@ -33,6 +37,9 @@ export default async function handler(req, res) {
       // Django's status and body go straight through; a 404 must stay a 404.
       validateStatus: () => true,
     })
+    if (response.status === 401 || response.status === 403) {
+      return res.status(404).json(NOT_FOUND)
+    }
     return res.status(response.status).json(response.data)
   } catch (error) {
     const status = error?.response?.status || 502

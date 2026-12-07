@@ -43,7 +43,10 @@ const DiffPanel = ({ diff }) => {
               .map(
                 ([segment, delta]) =>
                   `${segment} (${Object.entries(delta)
-                    .map(([key, value]) => `${titleCase(key)} ${value >= 0 ? '+' : ''}${formatValue(value, 3)}`)
+                    .map(
+                      ([key, value]) =>
+                        `${titleCase(key)} ${typeof value === 'number' && value >= 0 ? '+' : ''}${formatValue(value, 3)}`,
+                    )
                     .join(', ')})`,
               )
               .join('; ')}
