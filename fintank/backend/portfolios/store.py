@@ -60,6 +60,7 @@ def staging_index():
         builds = []  # nothing staged yet
     except Exception as error:
         raise StoreUnavailable("staging index unreadable") from error
+    builds = [{**b, "source": "staging"} for b in builds]
     _cache_set(INDEX_CACHE_KEY, builds, INDEX_CACHE_TTL)
     return builds
 
@@ -96,3 +97,32 @@ def staged_build(pid, build_id):
         raise StoreUnavailable(f"build {pid}/{build_id} unreadable") from error
     _cache_set(key, result, BUILD_CACHE_TTL)
     return result
+
+
+def review_index():
+    """Local builds (DEBUG only) merged with staged ones; local wins on a clash."""
+    from . import local_store
+
+    local = local_store.local_index()
+    try:
+        staged = staging_index()
+    except StoreUnavailable:
+        if local_store.local_dir() is None:
+            raise
+        logger.warning("portfolios: S3 unavailable, listing local builds only")
+        staged = []
+    seen = {(b["portfolio_id"], b["build_id"]) for b in local}
+    merged = local + [
+        b for b in staged if (b.get("portfolio_id"), b.get("build_id")) not in seen
+    ]
+    merged.sort(key=lambda b: str(b.get("build_id", "")), reverse=True)
+    return merged
+
+
+def review_build(pid, build_id):
+    from . import local_store
+
+    try:
+        return local_store.local_build(pid, build_id)
+    except BuildNotFound:
+        return staged_build(pid, build_id)

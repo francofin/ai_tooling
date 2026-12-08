@@ -46,6 +46,9 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
+# Staff review page: local dry runs folder (used only when DEBUG is True)
+PORTFOLIOS_LOCAL_DIR = os.environ.get("PORTFOLIOS_LOCAL_DIR", "")
+
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
 
 

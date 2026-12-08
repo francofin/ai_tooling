@@ -72,3 +72,22 @@ currently published. The next build continues from the latest build still staged
 It asks for confirmation (`--yes` skips the question), removes the portfolio from
 the live index first, then deletes its live files. `--dry-run` lists what would
 be deleted.
+
+## Local mode (DEBUG only)
+
+With `DEBUG=True` the staff review API also reads dry runs and diagnostics runs
+from a local folder, so they can be reviewed before anything is staged. Point
+it at the private package's output folder in `backend/.env`:
+
+```
+PORTFOLIOS_LOCAL_DIR=/path/to/class_files/model_portfolios/out
+```
+
+If unset, `class_files/model_portfolios/out` is used when it exists. Layout:
+`<dir>/<pid>/<build_id>/manifest.json` (written last; a build without it is
+invisible) and `<dir>/diagnostics/<run_id>/view.json`. Local builds are listed
+with `"source": "local"` and win over a staged build with the same ids; staged
+ones carry `"source": "staging"`. If S3 is unreachable in local mode the list
+still returns the local builds. Local reads are never cached. With `DEBUG=False`
+the folder is ignored entirely. Diagnostics routes: `GET /api/portfolios/review/diagnostics/`
+and `GET /api/portfolios/review/diagnostics/<run_id>/`.
