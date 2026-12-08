@@ -50,7 +50,7 @@ const DrawdownChart = ({ performance, currency }) => {
     []
   )
 
-  if (!series.length) return <NotInBuild title="Drawdown" file="performance.json" />
+  if (!series.some((row) => row.data.length > 0)) return <NotInBuild title="Drawdown" file="performance.json" />
 
   return (
     <Card className="border-0 shadow-sm mb-4">

@@ -99,7 +99,7 @@ const BuildReview = () => {
             ) : (
               <NotInBuild title="Choices" file="research.json" />
             )}
-            <ResearchPanel research={review['research.json']} />
+            {review['research.json']?.grid ? <ResearchPanel research={review['research.json']} /> : null}
           </Tab>
           <Tab eventKey="trades" title="Trades">
             <TradesTable trades={pub['trades.json']} reasons={review['trade_reasons.json']} />

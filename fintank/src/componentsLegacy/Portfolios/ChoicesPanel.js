@@ -7,6 +7,8 @@ import NotInBuild from './NotInBuild'
 import YearBars from './YearBars'
 import { formatValue, titleCase } from './format'
 
+const hasYears = (obj) => !!obj && typeof obj === 'object' && Object.keys(obj).length > 0
+
 const NetVsGross = ({ netVsGross }) => {
   const currencies = Object.keys(netVsGross)
   return (
@@ -133,21 +135,24 @@ const ChoicesPanel = ({ research }) => {
         <NotInBuild title="Settings grid" file="research.json" />
       )}
 
-      {parts.trading ? (
-        <>
-          <YearBars
-            title={`Annual turnover${trading.cost_bps !== undefined ? ` (cost ${formatValue(trading.cost_bps, 0)} bps)` : ''}`}
-            byName={{ Turnover: trading.annual_turnover }}
-            format="num"
-          />
-          <YearBars title="Annual cost drag" byName={{ 'Cost drag': trading.annual_cost_drag }} format="pct" />
-        </>
+      {hasYears(trading?.annual_turnover) ? (
+        <YearBars
+          title={`Annual turnover${trading.cost_bps !== undefined ? ` (cost ${formatValue(trading.cost_bps, 0)} bps)` : ''}`}
+          byName={{ Turnover: trading.annual_turnover }}
+          format="pct"
+        />
       ) : (
-        <NotInBuild title="Turnover and costs" file="research.json: trading" />
+        <NotInBuild title="Turnover" file="research.json: trading.annual_turnover" />
+      )}
+
+      {hasYears(trading?.annual_cost_drag) ? (
+        <YearBars title="Annual cost drag" byName={{ 'Cost drag': trading.annual_cost_drag }} format="pct" />
+      ) : (
+        <NotInBuild title="Cost drag" file="research.json: trading.annual_cost_drag" />
       )}
 
       {parts.cash ? (
-        <YearBars title="Mean cash by year" byName={trading.annual_mean_cash} format="num" type="line" />
+        <YearBars title="Mean cash by year" byName={trading.annual_mean_cash} format="pct" type="line" />
       ) : (
         <NotInBuild title="Mean cash" file="research.json: trading.annual_mean_cash" />
       )}
