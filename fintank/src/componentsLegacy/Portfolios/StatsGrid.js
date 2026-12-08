@@ -9,7 +9,7 @@ const SEGMENTS = [
   ['test', 'Test period'],
   ['live', 'Live'],
 ]
-const PERCENT_KEYS = new Set(['cagr', 'annualized_volatility', 'max_drawdown'])
+export const PERCENT_KEYS = new Set(['cagr', 'annualized_volatility', 'max_drawdown'])
 
 const cell = (stats, key) => {
   if (!stats) return '—'

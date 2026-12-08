@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import axios from 'axios'
 
 // Logged-out and non-staff visitors must not learn the pages exist.
-const HIDDEN_STATUSES = [401, 403, 404]
+export const HIDDEN_STATUSES = [401, 403, 404]
 
 /** Staged builds, newest first. */
 export const usePortfolioReview = () => {
