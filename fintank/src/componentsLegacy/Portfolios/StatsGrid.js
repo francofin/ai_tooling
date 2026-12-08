@@ -11,7 +11,7 @@ const SEGMENTS = [
 ]
 export const PERCENT_KEYS = new Set(['cagr', 'annualized_volatility', 'max_drawdown'])
 
-const cell = (stats, key) => {
+export const statCell = (stats, key) => {
   if (!stats) return '—'
   return PERCENT_KEYS.has(key) ? formatPct(stats[key]) : formatValue(stats[key])
 }
@@ -64,8 +64,8 @@ const StatsGrid = ({ summary, currency }) => {
                   <td className="text-start text-capitalize">{titleCase(key)}</td>
                   {SEGMENTS.map(([segment]) => (
                     <React.Fragment key={segment}>
-                      <td>{cell(portfolio[segment], key)}</td>
-                      <td>{cell(benchmark[segment], key)}</td>
+                      <td>{statCell(portfolio[segment], key)}</td>
+                      <td>{statCell(benchmark[segment], key)}</td>
                     </React.Fragment>
                   ))}
                 </tr>

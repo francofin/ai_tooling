@@ -10,10 +10,11 @@ import CurrencyToggle from '@componentsLegacy/Portfolios/CurrencyToggle'
 import Disclaimer from '@componentsLegacy/Portfolios/Disclaimer'
 import NotInBuild from '@componentsLegacy/Portfolios/NotInBuild'
 import YearBars from '@componentsLegacy/Portfolios/YearBars'
-import { PERCENT_KEYS } from '@componentsLegacy/Portfolios/StatsGrid'
-import { formatPct, formatValue, titleCase } from '@componentsLegacy/Portfolios/format'
+import { statCell } from '@componentsLegacy/Portfolios/StatsGrid'
+import { formatPct, titleCase } from '@componentsLegacy/Portfolios/format'
 import { reviewPageProps } from '@componentsLegacy/Portfolios/reviewPageProps'
 import { usePortfolioBuilds } from '@hooks/usePortfolioBuilds'
+import { usePortfolioReview } from '@hooks/usePortfolioReview'
 import { drawdownSeries, holdingsOverlap, parseCompareQuery, yearlyRows } from '@utils/portfolioReview/review.mjs'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -36,17 +37,32 @@ const PortfolioCompare = ({ hidden }) => {
 }
 
 // Backtest segment only: the live segment restarts at 1.0, so it is not comparable across builds.
-const backtestPoints = (performance, values, transform) => {
+const backtestPoints = (performance, values) => {
   const { dates, segment = [] } = performance || {}
   if (!dates || !values) return []
-  const idx = []
-  dates.forEach((_, i) => segment[i] === 'backtest' && idx.push(i))
-  const ys = transform ? transform(idx.map((i) => values[i])) : idx.map((i) => values[i])
   const points = []
-  idx.forEach((i, k) => {
-    if (typeof ys[k] === 'number') points.push({ x: new Date(dates[i]).getTime(), y: ys[k] })
+  dates.forEach((date, i) => {
+    if (segment[i] === 'backtest' && typeof values[i] === 'number') points.push({ x: new Date(date).getTime(), y: values[i] })
   })
   return points
+}
+
+// Builds may start on different dates: clip every series to the latest common start and rebase to 1.0 there.
+const commonStart = (seriesList) => {
+  const starts = seriesList.map((points) => points[0]?.x).filter((x) => x !== undefined)
+  return starts.length ? Math.max(...starts) : null
+}
+
+const clipAndRebase = (points, start) => {
+  const clipped = start === null ? [] : points.filter((p) => p.x >= start)
+  const base = clipped[0]?.y
+  if (!base) return []
+  return clipped.map((p) => ({ x: p.x, y: p.y / base }))
+}
+
+const toDrawdown = (points) => {
+  const dd = drawdownSeries(points.map((p) => p.y))
+  return points.map((p, i) => ({ x: p.x, y: dd[i] })).filter((p) => typeof p.y === 'number')
 }
 
 const LineCard = ({ title, caption, series, formatY, height = 340 }) => {
@@ -76,11 +92,6 @@ const LineCard = ({ title, caption, series, formatY, height = 340 }) => {
 
 const growthFormat = (v) => (typeof v === 'number' ? v.toFixed(2) : '—')
 const ddFormat = (v, axis) => formatPct(v, axis ? 0 : 1)
-
-const statCell = (stats, key) => {
-  if (!stats) return '—'
-  return PERCENT_KEYS.has(key) ? formatPct(stats[key]) : formatValue(stats[key])
-}
 
 const StatsTable = ({ title, segment, labels, summaries, currency }) => {
   const perBuild = summaries.map((s) => s?.stats?.[currency]?.[segment])
@@ -201,6 +212,26 @@ const buildLabels = (ids, builds) => {
   return base.map((label, i) => (base.indexOf(label) === i ? label : `${label} #${i + 1}`))
 }
 
+// Confirms staff through the list endpoint before saying anything about the page.
+const TooFewBuilds = () => {
+  const { loading, notFound } = usePortfolioReview()
+  if (notFound) return <ErrorPage statusCode={404} />
+  return (
+    <>
+      {robots}
+      <Container className="py-4">
+        {loading ? (
+          <Spinner animation="border" size="sm" />
+        ) : (
+          <Alert variant="secondary">
+            Pick two to four builds to compare. <Link href="/portfolios/review">Back to all builds</Link>
+          </Alert>
+        )}
+      </Container>
+    </>
+  )
+}
+
 const Compare = () => {
   const router = useRouter()
   const ids = useMemo(() => (router.isReady ? parseCompareQuery(router.query) : []), [router.isReady, router.query])
@@ -210,25 +241,26 @@ const Compare = () => {
   const labels = useMemo(() => buildLabels(ids, builds), [ids, builds])
   const summaries = useMemo(() => builds.map((b) => b?.public?.['summary.json']), [builds])
 
-  const growth = useMemo(() => {
-    const rows = builds.map((b, i) => {
-      const perf = b?.public?.['performance.json']
-      return { name: labels[i], data: backtestPoints(perf, perf?.[currency]?.portfolio) }
-    })
+  const { growth, drawdown, start } = useMemo(() => {
     const perf0 = builds[0]?.public?.['performance.json']
-    rows.push({ name: `Benchmark (${labels[0]})`, data: backtestPoints(perf0, perf0?.[currency]?.benchmark) })
-    return rows
+    const raw = builds.map((b) => {
+      const perf = b?.public?.['performance.json']
+      return { name: '', data: backtestPoints(perf, perf?.[currency]?.portfolio) }
+    })
+    raw.forEach((row, i) => {
+      row.name = labels[i]
+    })
+    raw.push({ name: `Benchmark (${labels[0]})`, data: backtestPoints(perf0, perf0?.[currency]?.benchmark) })
+    const from = commonStart(raw.map((row) => row.data))
+    const rebased = raw.map((row) => ({ name: row.name, data: clipAndRebase(row.data, from) }))
+    return {
+      growth: rebased,
+      drawdown: rebased.map((row) => ({ name: row.name, data: toDrawdown(row.data) })),
+      start: from,
+    }
   }, [builds, labels, currency])
 
-  const drawdown = useMemo(() => {
-    const rows = builds.map((b, i) => {
-      const perf = b?.public?.['performance.json']
-      return { name: labels[i], data: backtestPoints(perf, perf?.[currency]?.portfolio, drawdownSeries) }
-    })
-    const perf0 = builds[0]?.public?.['performance.json']
-    rows.push({ name: `Benchmark (${labels[0]})`, data: backtestPoints(perf0, perf0?.[currency]?.benchmark, drawdownSeries) })
-    return rows
-  }, [builds, labels, currency])
+  const startText = start === null ? '' : ` All lines start at 1.0 on ${new Date(start).toISOString().slice(0, 10)}, the latest common start date.`
 
   const turnover = useMemo(() => {
     const byName = {}
@@ -242,18 +274,7 @@ const Compare = () => {
   if (!router.isReady) return <>{robots}</>
   if (notFound) return <ErrorPage statusCode={404} />
 
-  if (ids.length < 2) {
-    return (
-      <>
-        {robots}
-        <Container className="py-4">
-          <Alert variant="secondary">
-            Pick two to four builds to compare. <Link href="/portfolios/review">Back to all builds</Link>
-          </Alert>
-        </Container>
-      </>
-    )
-  }
+  if (ids.length < 2) return <TooFewBuilds />
 
   // Nothing but a spinner until the API answers: a visitor who is not staff
   // must not see any sign of the page before the 404.
@@ -285,13 +306,13 @@ const Compare = () => {
 
         <LineCard
           title={`Growth of 1 (${currency})`}
-          caption="Backtest segment only, so the lines stay comparable; the live segment restarts at 1.0 and is left out. Benchmark is the first build's."
+          caption={`Backtest segment only; the live segment restarts at 1.0 and is left out. Benchmark is the first build's.${startText}`}
           series={growth}
           formatY={growthFormat}
         />
         <LineCard
           title={`Drawdown (${currency})`}
-          caption="Fall from the previous peak over the backtest segment. Benchmark is the first build's."
+          caption={`Fall from the previous peak over the backtest segment. Benchmark is the first build's.${startText}`}
           series={drawdown}
           formatY={ddFormat}
           height={260}
@@ -313,7 +334,14 @@ const Compare = () => {
         </Card>
 
         {Object.keys(turnover).length ? (
-          <YearBars title="Annual turnover" byName={turnover} format="pct" />
+          <>
+            <YearBars title="Annual turnover" byName={turnover} format="pct" />
+            {labels.some((label) => !turnover[label]) ? (
+              <p className="text-muted fs-13px">
+                Left out (no turnover in the build): {labels.filter((label) => !turnover[label]).join(', ')}.
+              </p>
+            ) : null}
+          </>
         ) : (
           <NotInBuild title="Turnover" file="research.json: trading.annual_turnover" />
         )}
