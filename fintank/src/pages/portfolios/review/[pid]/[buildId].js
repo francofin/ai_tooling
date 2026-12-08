@@ -3,16 +3,19 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import ErrorPage from 'next/error'
-import { Alert, Badge, Container, Spinner } from 'react-bootstrap'
+import { Alert, Badge, Container, Spinner, Tab, Tabs } from 'react-bootstrap'
 
 import CurrencyToggle from '@componentsLegacy/Portfolios/CurrencyToggle'
 import PerformanceChart from '@componentsLegacy/Portfolios/PerformanceChart'
+import DrawdownChart from '@componentsLegacy/Portfolios/DrawdownChart'
+import ChoicesPanel from '@componentsLegacy/Portfolios/ChoicesPanel'
 import StatsGrid from '@componentsLegacy/Portfolios/StatsGrid'
 import TradesTable from '@componentsLegacy/Portfolios/TradesTable'
 import HoldingsTable from '@componentsLegacy/Portfolios/HoldingsTable'
 import UniverseTable from '@componentsLegacy/Portfolios/UniverseTable'
 import ExposuresTable from '@componentsLegacy/Portfolios/ExposuresTable'
 import ChecksList from '@componentsLegacy/Portfolios/ChecksList'
+import NotInBuild from '@componentsLegacy/Portfolios/NotInBuild'
 import ResearchPanel from '@componentsLegacy/Portfolios/ResearchPanel'
 import DiffPanel from '@componentsLegacy/Portfolios/DiffPanel'
 import Disclaimer from '@componentsLegacy/Portfolios/Disclaimer'
@@ -84,15 +87,37 @@ const BuildReview = () => {
           <CurrencyToggle value={currency} onChange={setCurrency} />
         </div>
 
-        <PerformanceChart performance={pub['performance.json']} summary={summary} currency={currency} />
-        <StatsGrid summary={summary} currency={currency} />
-        <TradesTable trades={pub['trades.json']} reasons={review['trade_reasons.json']} />
-        <HoldingsTable holdings={pub['holdings.json']} universe={review['universe.json']} />
-        <UniverseTable universe={review['universe.json']} />
-        <ExposuresTable exposures={review['exposures.json']} />
-        <ChecksList checks={review['checks.json']} />
-        <ResearchPanel research={review['research.json']} />
-        <DiffPanel diff={review['diff.json']} />
+        <Tabs defaultActiveKey="overview" mountOnEnter className="mb-3">
+          <Tab eventKey="overview" title="Overview">
+            <PerformanceChart performance={pub['performance.json']} summary={summary} currency={currency} />
+            <StatsGrid summary={summary} currency={currency} />
+            <DrawdownChart performance={pub['performance.json']} currency={currency} />
+          </Tab>
+          <Tab eventKey="choices" title="Choices">
+            {review['research.json'] ? (
+              <ChoicesPanel research={review['research.json']} />
+            ) : (
+              <NotInBuild title="Choices" file="research.json" />
+            )}
+            <ResearchPanel research={review['research.json']} />
+          </Tab>
+          <Tab eventKey="trades" title="Trades">
+            <TradesTable trades={pub['trades.json']} reasons={review['trade_reasons.json']} />
+          </Tab>
+          <Tab eventKey="holdings" title="Holdings">
+            <HoldingsTable holdings={pub['holdings.json']} universe={review['universe.json']} />
+          </Tab>
+          <Tab eventKey="universe" title="Universe">
+            <UniverseTable universe={review['universe.json']} />
+          </Tab>
+          <Tab eventKey="checks" title="Exposures & checks">
+            <ExposuresTable exposures={review['exposures.json']} />
+            <ChecksList checks={review['checks.json']} />
+          </Tab>
+          <Tab eventKey="changes" title="Changes">
+            <DiffPanel diff={review['diff.json']} />
+          </Tab>
+        </Tabs>
         <Disclaimer summary={summary} />
       </Container>
     </>
