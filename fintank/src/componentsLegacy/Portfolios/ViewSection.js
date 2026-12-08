@@ -9,11 +9,11 @@ const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
 const COLORS = ['#0d6efd', '#198754', '#fd7e14', '#6f42c1', '#20c997', '#dc3545', '#6c757d']
 
-const formatBy = (value, format) => {
+const formatBy = (value, format, digits = 3) => {
   if (format === 'pct') return formatPct(value)
   if (format === 'int') return typeof value === 'number' ? String(Math.round(value)) : formatValue(value)
   if (format === 'text') return value === null || value === undefined || value === '' ? '—' : String(value)
-  return formatValue(value, 2)
+  return formatValue(value, Number.isInteger(digits) && digits >= 0 && digits <= 10 ? digits : 3)
 }
 
 const Unavailable = ({ kind }) => (
@@ -21,8 +21,9 @@ const Unavailable = ({ kind }) => (
 )
 
 const ViewTable = ({ section }) => {
-  const { columns, rows, highlight } = section
-  if (!Array.isArray(columns) || !Array.isArray(rows)) return <Unavailable kind={section.kind} />
+  const { rows, highlight } = section
+  const columns = Array.isArray(section.columns) ? section.columns.filter(Boolean) : null
+  if (!columns || !Array.isArray(rows)) return <Unavailable kind={section.kind} />
   const numeric = (format) => format === 'pct' || format === 'num' || format === 'int'
   return (
     <div className="table-responsive">
@@ -44,7 +45,7 @@ const ViewTable = ({ section }) => {
             >
               {columns.map((column) => (
                 <td key={column.key} className={numeric(column.format) ? 'text-end' : undefined}>
-                  {formatBy(row?.[column.key], column.format)}
+                  {formatBy(row?.[column.key], column.format, column.digits)}
                 </td>
               ))}
             </tr>
@@ -56,10 +57,11 @@ const ViewTable = ({ section }) => {
 }
 
 const ViewChart = ({ section }) => {
-  const { kind, x, series, format } = section
+  const { kind, x, format, digits } = section
+  const series = Array.isArray(section.series) ? section.series.filter(Boolean) : null
   const valid = Array.isArray(x) && Array.isArray(series)
   const options = useMemo(() => {
-    const fmt = (v) => (format === 'pct' ? formatPct(v) : formatValue(v, 2))
+    const fmt = (v) => (format === 'pct' ? formatPct(v) : formatValue(v, Number.isInteger(digits) && digits >= 0 && digits <= 10 ? digits : 3))
     return {
       chart: { type: kind === 'lines' ? 'line' : 'bar', height: 280, toolbar: { show: false }, zoom: { enabled: false } },
       colors: COLORS,
@@ -70,7 +72,7 @@ const ViewChart = ({ section }) => {
       tooltip: { y: { formatter: fmt } },
       legend: { position: 'top', show: (series || []).length > 1 },
     }
-  }, [kind, x, series, format])
+  }, [kind, x, series, format, digits])
   if (!valid) return <Unavailable kind={kind} />
   const apexSeries = series.map((item) => ({ name: item.name, data: item.values || [] }))
   return <ReactApexChart type={kind === 'lines' ? 'line' : 'bar'} height={280} series={apexSeries} options={options} />
@@ -91,6 +93,7 @@ const ViewSection = ({ section }) => {
           y={section.y}
           values={section.values}
           format={section.format}
+          digits={Number.isInteger(section.digits) ? section.digits : undefined}
           diverging={Boolean(section.diverging)}
           compact
         />
@@ -104,10 +107,10 @@ const ViewSection = ({ section }) => {
   }
   return (
     <div className="mb-4">
-      {title ? <h6 className="mb-2">{title}</h6> : null}
-      {warning ? <Alert variant="warning">{warning}</Alert> : null}
+      {title ? <h6 className="mb-2">{String(title)}</h6> : null}
+      {warning ? <Alert variant="warning">{String(warning)}</Alert> : null}
       {body}
-      {caption ? <p className="text-muted fs-13px mt-1">{caption}</p> : null}
+      {caption ? <p className="text-muted fs-13px mt-1">{String(caption)}</p> : null}
     </div>
   )
 }

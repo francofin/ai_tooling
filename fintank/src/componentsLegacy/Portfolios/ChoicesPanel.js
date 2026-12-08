@@ -5,7 +5,8 @@ import { gridMetrics, gridParams, pivotGrid, researchParts } from '@utils/portfo
 import HeatmapTable from './HeatmapTable'
 import NotInBuild from './NotInBuild'
 import YearBars from './YearBars'
-import { formatValue, titleCase } from './format'
+import { PERCENT_KEYS } from './StatsGrid'
+import { formatPct, formatValue, titleCase } from './format'
 
 const hasYears = (obj) => !!obj && typeof obj === 'object' && Object.keys(obj).length > 0
 
@@ -76,9 +77,56 @@ const ChoicesPanel = ({ research }) => {
     return pivotGrid(research.grid, xKey, yKey, metric, fixed)
   }, [research, params, xKey, yKey, metric])
 
+  const chosenMissing =
+    !!pivot && params.some((key) => key !== xKey && key !== yKey && !(research.grid || []).some((r) => r[key] === research.chosen[key]))
+  const single = params.length === 1 && parts.grid && !!metric
+  const singlePivot = useMemo(() => {
+    if (!single) return null
+    const key = params[0]
+    const byValue = new Map()
+    for (const r of research.grid || []) byValue.set(r[key], r[metric])
+    return [...byValue.entries()].sort((a, b) => a[0] - b[0])
+  }, [single, params, metric, research])
+
   return (
     <>
-      {parts.grid && pivot ? (
+      {single ? (
+        <Card className="border-0 shadow-sm mb-4">
+          <Card.Body>
+            <h5 className="mb-1">Settings grid</h5>
+            <p className="text-muted fs-13px">Only one setting was fitted ({titleCase(params[0])}).</p>
+            <Form.Select
+              size="sm"
+              className="mb-3"
+              style={{ maxWidth: 260 }}
+              value={metricIndex}
+              onChange={(e) => setMetricIndex(Number(e.target.value))}
+            >
+              {metrics.map((key, i) => (
+                <option key={key} value={i}>
+                  {titleCase(key)}
+                </option>
+              ))}
+            </Form.Select>
+            <Table size="sm" className="align-middle text-end fs-13px">
+              <thead>
+                <tr>
+                  <th className="text-start">{titleCase(params[0])}</th>
+                  <th>{titleCase(metric)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {singlePivot.map(([value, measure]) => (
+                  <tr key={String(value)}>
+                    <td className="text-start">{formatValue(value, 3)}</td>
+                    <td>{PERCENT_KEYS.has(metric) ? formatPct(measure) : formatValue(measure, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card.Body>
+        </Card>
+      ) : parts.grid && pivot ? (
         <Card className="border-0 shadow-sm mb-4">
           <Card.Body>
             <h5 className="mb-1">Settings grid</h5>
@@ -120,6 +168,10 @@ const ChoicesPanel = ({ research }) => {
             </Row>
             {xKey === yKey ? (
               <p className="text-muted fs-13px mb-0">Pick two different settings for the columns and rows.</p>
+            ) : chosenMissing ? (
+              <p className="text-muted fs-13px mb-0">
+                The chosen values are not all on the fitted grid, so this view cannot hold the other settings fixed.
+              </p>
             ) : (
               <HeatmapTable
                 x={pivot.x}
@@ -127,6 +179,7 @@ const ChoicesPanel = ({ research }) => {
                 values={pivot.values}
                 xLabel={titleCase(xKey)}
                 yLabel={titleCase(yKey)}
+                format={PERCENT_KEYS.has(metric) ? 'pct' : undefined}
               />
             )}
           </Card.Body>

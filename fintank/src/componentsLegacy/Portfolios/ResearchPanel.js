@@ -5,7 +5,7 @@ import NotInBuild from './NotInBuild'
 import { formatValue, titleCase } from './format'
 
 // Shown by their own parts of the panel; every other key is listed as it comes.
-const LAID_OUT = new Set(['fit_period', 'grid', 'chosen', 'live_settings', 'manual_settings'])
+const LAID_OUT = new Set(['fit_period', 'grid', 'chosen', 'live_settings', 'manual_settings', 'trading', 'net_vs_gross'])
 
 const isMissingValue = (value) => value === null || value === undefined || value === ''
 

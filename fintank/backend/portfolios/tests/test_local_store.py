@@ -63,6 +63,15 @@ class LocalStoreTests(SimpleTestCase):
             with self.assertRaises(store.BuildNotFound):
                 local_store.local_build(PID, BID)
 
+    def test_malformed_manifest_skipped_and_not_found(self):
+        for payload in ([1, 2], {"files": ["a"]}, "text"):
+            base = make_build(self.root, manifest=False)
+            write(base / "manifest.json", payload)
+            with self.on():
+                self.assertEqual(local_store.local_index(), [])
+                with self.assertRaises(store.BuildNotFound):
+                    local_store.local_build(PID, BID)
+
     def test_debug_false_reads_nothing(self):
         make_build(self.root)
         make_run(self.root, BID)

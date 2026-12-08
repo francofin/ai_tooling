@@ -74,12 +74,12 @@ const DiagnosticsRun = () => {
         </p>
         {warnings.map((text, index) => (
           <Alert key={`w${index}`} variant="warning">
-            {text}
+            {String(text)}
           </Alert>
         ))}
         {notes.map((text, index) => (
           <p key={`n${index}`} className="text-muted fs-13px">
-            {text}
+            {String(text)}
           </p>
         ))}
         {draw(ungrouped)}

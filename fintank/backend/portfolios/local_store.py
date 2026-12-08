@@ -80,6 +80,9 @@ def local_index():
             except (OSError, ValueError):
                 logger.warning("portfolios: unreadable local manifest %s", manifest_path)
                 continue
+            if not isinstance(manifest, dict) or not isinstance(manifest.get("files", {}), dict):
+                logger.warning("portfolios: malformed local manifest %s", manifest_path)
+                continue
             entry = {key: manifest[key] for key in INDEX_KEYS if key in manifest}
             entry["portfolio_id"] = pid_dir.name
             entry["build_id"] = build_dir.name
@@ -101,7 +104,9 @@ def local_build(pid, build_id):
         manifest = _read_json(manifest_path)
     except (OSError, ValueError) as error:
         raise BuildNotFound(f"{pid}/{build_id}") from error
-    listed = manifest.get("files", {})
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files", {}), dict):
+        raise BuildNotFound(f"{pid}/{build_id}")
+    listed = manifest["files"] if "files" in manifest else {}
     result = {"manifest": manifest, "public": {}, "review": {}}
     for folder, allowed in (("public", contract.PUBLIC_FILES), ("review", contract.REVIEW_FILES)):
         for name in listed.get(folder, []):

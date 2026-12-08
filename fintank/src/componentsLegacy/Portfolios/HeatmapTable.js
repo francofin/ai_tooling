@@ -4,16 +4,16 @@ import { Table } from 'react-bootstrap'
 import { finiteRange, heatColor } from '@utils/portfolioReview/review.mjs'
 import { formatPct, formatValue } from './format'
 
-const formatCell = (value, format) => {
+const formatCell = (value, format, digits = 3) => {
   if (typeof value !== 'number') return '—'
-  return format === 'pct' ? formatPct(value) : formatValue(value, 3)
+  return format === 'pct' ? formatPct(value) : formatValue(value, digits)
 }
 
 /**
  * Generic heatmap as an HTML table: `values` has one row per `y` entry and one column per `x` entry.
  * Null cells are grey and ignored by the colour scale.
  */
-const HeatmapTable = ({ x = [], y = [], values = [], format, diverging = false, xLabel, yLabel, compact = false }) => {
+const HeatmapTable = ({ x = [], y = [], values = [], format, digits = 3, diverging = false, xLabel, yLabel, compact = false }) => {
   const { min, max } = useMemo(() => finiteRange(values), [values])
 
   return (
@@ -43,7 +43,7 @@ const HeatmapTable = ({ x = [], y = [], values = [], format, diverging = false, 
                 const background = heatColor(value, min, max, diverging)
                 return (
                   <td key={String(xLabelValue)} style={{ backgroundColor: background }}>
-                    {formatCell(value, format)}
+                    {formatCell(value, format, digits)}
                   </td>
                 )
               })}

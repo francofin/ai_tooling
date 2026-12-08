@@ -181,8 +181,8 @@ const SymbolList = ({ title, symbols }) => (
 
 const Overlap = ({ labels, builds }) => {
   const [a, b] = builds
-  const listA = a?.public?.['holdings.json']
-  const listB = b?.public?.['holdings.json']
+  const listA = a?.public?.['holdings.json']?.rows
+  const listB = b?.public?.['holdings.json']?.rows
   if (!Array.isArray(listA) || !Array.isArray(listB)) return <NotInBuild title="Holdings overlap" file="holdings.json" />
   const { both, onlyA, onlyB } = holdingsOverlap(listA, listB, 'symbol')
   return (
