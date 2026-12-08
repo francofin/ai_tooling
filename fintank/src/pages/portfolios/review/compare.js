@@ -65,7 +65,7 @@ const toDrawdown = (points) => {
   return points.map((p, i) => ({ x: p.x, y: dd[i] })).filter((p) => typeof p.y === 'number')
 }
 
-const LineCard = ({ title, caption, series, formatY, height = 340 }) => {
+const LineCard = ({ title, caption, note, series, formatY, height = 340 }) => {
   const options = useMemo(
     () => ({
       chart: { type: 'line', height, toolbar: { show: false }, zoom: { enabled: false } },
@@ -78,13 +78,14 @@ const LineCard = ({ title, caption, series, formatY, height = 340 }) => {
     }),
     [formatY, height]
   )
-  if (!series.some((row) => row.data.length > 0)) return <NotInBuild title={title} file="performance.json" />
+  if (!series.some((row) => row.data.length > 0)) return <NotInBuild title={title} file="performance.json (no build has a backtest series to compare)" />
   return (
     <Card className="border-0 shadow-sm mb-4">
       <Card.Body>
         <h5 className="mb-1">{title}</h5>
         <p className="text-muted fs-13px">{caption}</p>
         <ReactApexChart type="line" height={height} series={series} options={options} />
+        {note ? <p className="text-muted fs-13px mb-0">{note}</p> : null}
       </Card.Body>
     </Card>
   )
@@ -241,7 +242,7 @@ const Compare = () => {
   const labels = useMemo(() => buildLabels(ids, builds), [ids, builds])
   const summaries = useMemo(() => builds.map((b) => b?.public?.['summary.json']), [builds])
 
-  const { growth, drawdown, start } = useMemo(() => {
+  const { growth, drawdown, start, leftOut } = useMemo(() => {
     const perf0 = builds[0]?.public?.['performance.json']
     const raw = builds.map((b) => {
       const perf = b?.public?.['performance.json']
@@ -257,10 +258,12 @@ const Compare = () => {
       growth: rebased,
       drawdown: rebased.map((row) => ({ name: row.name, data: toDrawdown(row.data) })),
       start: from,
+      leftOut: rebased.filter((row) => row.data.length === 0).map((row) => row.name),
     }
   }, [builds, labels, currency])
 
-  const startText = start === null ? '' : ` All lines start at 1.0 on ${new Date(start).toISOString().slice(0, 10)}, the latest common start date.`
+  const startText = start === null ? '' : ` Every line is rebased to 1.0 at the first date on or after ${new Date(start).toISOString().slice(0, 10)}, the latest common start.`
+  const leftOutNote = leftOut.length ? `Left out of the chart (no backtest series for ${currency}): ${leftOut.join(', ')}.` : null
 
   const turnover = useMemo(() => {
     const byName = {}
@@ -307,12 +310,14 @@ const Compare = () => {
         <LineCard
           title={`Growth of 1 (${currency})`}
           caption={`Backtest segment only; the live segment restarts at 1.0 and is left out. Benchmark is the first build's.${startText}`}
+          note={leftOutNote}
           series={growth}
           formatY={growthFormat}
         />
         <LineCard
           title={`Drawdown (${currency})`}
           caption={`Fall from the previous peak over the backtest segment. Benchmark is the first build's.${startText}`}
+          note={leftOutNote}
           series={drawdown}
           formatY={ddFormat}
           height={260}
