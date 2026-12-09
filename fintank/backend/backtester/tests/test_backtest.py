@@ -284,6 +284,26 @@ class LookAheadRegressionTests(TestCase):
         self.assertAlmostEqual(float(result.returns[-1]), 0.10, places=12)
         self.assertAlmostEqual(float(result.index[-1]), 1.10, places=12)
 
+    def test_a_weight_schedule_that_switches_on_the_spike_earns_nothing(self):
+        """The same guard for the weight-schedule path (run_weight_schedule).
+
+        The schedule holds A, then moves 100% into B on the very date B jumps
+        +50%. The jump must be realised on the old all-A weights; a loop that set
+        the new weights before taking the day's return would bank the +50%.
+        """
+        from backtester.engine.schedule import run_weight_schedule
+
+        prices_b = np.full(40, 100.0)
+        prices_b[20:] = 150.0
+        prices = pd.DataFrame({'A': np.full(40, 100.0), 'B': prices_b},
+                              index=self.dates)
+        targets = {self.dates[0]: {'A': 1.0}, self.dates[20]: {'B': 1.0}}
+
+        result = run_weight_schedule(prices, targets, cost_bps=0)
+
+        self.assertAlmostEqual(float(result.index[-1]), 1.0, places=12)
+        self.assertNotAlmostEqual(float(result.index[-1]), 1.5, places=3)
+
 
 class StaggeredInceptionTests(TestCase):
     """§5 -- the default phase_in behaviour."""
