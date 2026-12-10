@@ -128,6 +128,24 @@ class PublicTests(TestCase):
         self.assertAlmostEqual(cad["one_year"], 0.2)
         self.assertAlmostEqual(item["headline"]["USD"]["one_year"], 0.0)
 
+    @override_settings(DEBUG=False)
+    def test_list_twice_with_warm_cache_same_body(self):
+        with self.fs():
+            first = self.client.get(LIST)
+            second = self.client.get(LIST)
+        self.assertEqual((first.status_code, second.status_code), (200, 200))
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(set(second.json()), {"portfolios"})
+
+    @override_settings(DEBUG=False)
+    def test_list_503_when_a_build_read_fails_and_nothing_cached(self):
+        from portfolios import views
+        with self.fs(), mock.patch("portfolios.store.live_build",
+                                   side_effect=store.StoreUnavailable("x")):
+            r = self.client.get(LIST)
+        self.assertEqual(r.status_code, 503)
+        self.assertIsNone(cache.get(views.LIST_CACHE_KEY))
+
     def test_unknown_pid_404(self):
         with self.fs():
             self.assertEqual(self.client.get("/api/portfolios/nope/").status_code, 404)

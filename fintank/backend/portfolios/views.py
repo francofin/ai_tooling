@@ -107,13 +107,13 @@ def public_list(request):
     if use_cache:
         cached = cache.get(LIST_CACHE_KEY)
         if cached is not None:
-            return Response({"tier": tier, "free_for_all": bool(settings.PORTFOLIOS_FREE_FOR_ALL), **cached})
+            return Response(cached)
     try:
         items = []
         for entry in store.live_index():
             try:
                 items.append(_list_item(entry, store.live_build(entry["portfolio_id"])["files"]))
-            except (store.BuildNotFound, store.StoreUnavailable, KeyError) as error:
+            except (store.BuildNotFound, KeyError) as error:
                 logger.warning("portfolios: skipping %r in public list: %r", entry, error)
     except store.StoreUnavailable:
         return Response({"detail": "Unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
