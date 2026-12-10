@@ -11,6 +11,13 @@ import PortfolioHero from '@componentsLegacy/PortfolioPublic/PortfolioHero'
 
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 const NAV = { light: true, classes: 'shadow', color: 'white' }
+const SUMMARY = {
+  disclaimer: 'Research and commentary, not investment advice.',
+  known_limits: [
+    "Results before a portfolio's inception date are backtests: a simulation of the rules on past data, not live results.",
+    'Past performance does not predict future returns.',
+  ],
+}
 const TITLE = 'Fintank model portfolios'
 
 export async function getServerSideProps({ req }) {
@@ -41,9 +48,7 @@ const PortfolioList = ({ portfolios, unavailable }) => {
       <section className="py-5 bg-gray-100">
         <Container>
           {unavailable || !portfolios ? (
-            <Alert variant="secondary">
-              This portfolio is temporarily unavailable. Please try again in a few minutes.
-            </Alert>
+            <Alert variant="secondary">Portfolios are temporarily unavailable. Please try again shortly.</Alert>
           ) : portfolios.length === 0 ? (
             <p className="text-muted">No portfolios are published yet.</p>
           ) : (
@@ -60,7 +65,7 @@ const PortfolioList = ({ portfolios, unavailable }) => {
               </Row>
             </>
           )}
-          <Disclaimer />
+          <Disclaimer summary={SUMMARY} />
         </Container>
       </section>
     </>
