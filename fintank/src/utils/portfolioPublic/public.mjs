@@ -302,3 +302,11 @@ export const heroFigures = (performance, benchSeries, currency, attribution, asO
     benchmarkNote,
   }
 }
+
+const cardPct = (v) => (isNum(v) ? `${(v * 100).toFixed(1)}%` : '—')
+
+/** The three figures on a list card, formatted for one currency; "—" where the API sent null. */
+export const cardFigures = (entry, currency) => {
+  const h = entry?.headline?.[currency]
+  return { annual: cardPct(h?.cagr), benchmark: cardPct(h?.benchmark_cagr), lastYear: cardPct(h?.one_year) }
+}

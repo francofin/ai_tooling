@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   HORIZONS,
+  cardFigures,
   ANNUALIZED,
   WINDOWS,
   yearsBetween,
@@ -425,5 +426,24 @@ describe('heroFigures like for like', () => {
     const out = heroFigures(performance, { CAD: [1, 1.05, 1.1025], USD: [] }, 'CAD', null, '2025-12-04')
     close(out.benchmarkAnnual, 0.05, 1e-3)
     assert.equal(out.benchmarkNote, null)
+  })
+})
+
+describe('cardFigures', () => {
+  const entry = {
+    headline: {
+      CAD: { cagr: 0.123, benchmark_cagr: 0.08, one_year: -0.052 },
+      USD: { cagr: null, benchmark_cagr: 0.07, one_year: 0.1 },
+    },
+  }
+  it('formats the chosen currency', () => {
+    assert.deepEqual(cardFigures(entry, 'CAD'), { annual: '12.3%', benchmark: '8.0%', lastYear: '-5.2%' })
+  })
+  it('shows a dash for nulls', () => {
+    assert.deepEqual(cardFigures(entry, 'USD'), { annual: '—', benchmark: '7.0%', lastYear: '10.0%' })
+  })
+  it('survives a missing headline', () => {
+    assert.deepEqual(cardFigures({}, 'CAD'), { annual: '—', benchmark: '—', lastYear: '—' })
+    assert.deepEqual(cardFigures(null, 'USD'), { annual: '—', benchmark: '—', lastYear: '—' })
   })
 })
