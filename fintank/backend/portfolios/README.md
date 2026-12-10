@@ -7,7 +7,8 @@ calculated on the server.
 The results shown for any portfolio are research and commentary, not investment
 advice.
 
-**The public portfolio page does not exist yet.** Do not run publish until it does.
+**Do not run publish yet:** see "Publishing rule" below (the public page must be
+deployed and the FMP Data Display licence in place first).
 Publishing only copies the public files and updates the live index; it is safe to
 dry-run at any time.
 
@@ -38,7 +39,7 @@ to S3.
    staging area.
 4. Review: an owner or teammate who is signed in as staff opens
    `/portfolios/review` on the site and checks the new build.
-5. Once the public page exists, publish the reviewed build. Dry run first:
+5. Once the conditions in "Publishing rule" below are met, publish the reviewed build. Dry run first:
 
    ```bash
    ../../.venv/bin/python -m portfolios.publish small_cap 20261212-0930 --dry-run
@@ -124,11 +125,10 @@ added for the page:
   remainder.
 - `benchmarks.json`: the selectable benchmarks (the default blend and seven
   single ETFs) with their series and statistics.
-- `decisions.json`: the best and worst buys and the good and early sells over
-  five years, as price facts only.
+- `decisions.json`: notable buys and sells over five years (price
+  facts only).
 
-`summary.json` also carries a one-line tagline. A missing benchmark ETF price
-fails the build's prices check.
+`summary.json` also carries a one-line tagline.
 
 ### Local development
 
