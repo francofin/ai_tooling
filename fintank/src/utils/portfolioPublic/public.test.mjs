@@ -1,8 +1,28 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  HORIZONS, ANNUALIZED, WINDOWS, yearsBetween, annualizeIfLong, growthSince,
-  annualGrowth, chainedGrowth, rolling, withBenchmark, horizonRows,
+  HORIZONS,
+  ANNUALIZED,
+  WINDOWS,
+  yearsBetween,
+  annualizeIfLong,
+  growthSince,
+  annualGrowth,
+  chainedGrowth,
+  rolling,
+  withBenchmark,
+  horizonRows,
+  flatPerformance,
+  alignSeries,
+  chartPerformance,
+  storyLine,
+  lockedSections,
+  contributors,
+  weightTotals,
+  placeName,
+  phase,
+  statsSummary,
+  heroFigures,
 } from './public.mjs'
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} !~ ${b}`)
@@ -49,7 +69,12 @@ describe('annualGrowth', () => {
 
 describe('chainedGrowth', () => {
   it('chains live onto the last backtest value', () => {
-    const perf = { dates: ['d1', 'd2', 'd3', 'd4'], segment: ['backtest', 'backtest', 'live', 'live'], CAD: [1, 2, 1, 1.5], USD: [1, 3, 1, 2] }
+    const perf = {
+      dates: ['d1', 'd2', 'd3', 'd4'],
+      segment: ['backtest', 'backtest', 'live', 'live'],
+      CAD: [1, 2, 1, 1.5],
+      USD: [1, 3, 1, 2],
+    }
     assert.deepEqual(chainedGrowth(perf, 'CAD'), [1, 2, 2, 3])
     assert.deepEqual(chainedGrowth(perf, 'USD'), [1, 3, 3, 6])
   })
@@ -76,7 +101,10 @@ describe('rolling', () => {
   it('draws every n points but always the last', () => {
     const v = [1, 1.1, 1.2, 1.3, 1.4, 1.5]
     const { ret } = rolling(dates, v, seg, 1, 4)
-    assert.deepEqual(ret.map((p) => p.x), [new Date('2020-01-05').getTime(), new Date('2020-01-06').getTime()])
+    assert.deepEqual(
+      ret.map((p) => p.x),
+      [new Date('2020-01-05').getTime(), new Date('2020-01-06').getTime()],
+    )
   })
   it('chains live onto backtest', () => {
     const d = ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04']
@@ -99,16 +127,22 @@ describe('horizonRows', () => {
   const performance = {
     dates: ['2023-12-04', '2024-12-04', '2025-12-04', '2026-12-04'],
     segment: ['backtest', 'backtest', 'backtest', 'backtest'],
-    CAD: [1, 1.1, 1.21, 1.331], USD: [1, 1, 1, 1],
+    CAD: [1, 1.1, 1.21, 1.331],
+    USD: [1, 1, 1, 1],
   }
   const bench = { CAD: [1, 1.05, 1.1025, 1.157625], USD: [1, 1, 1, 1] }
-  const attribution = { horizons: {
-    '1Y': { start: '2025-12-04', segment: 'backtest', portfolio_return: { CAD: 9.99, USD: 9.99 } },
-    '2Y': { start: '2024-12-04', segment: 'mixed', portfolio_return: { CAD: 9.99, USD: 9.99 } },
-  } }
+  const attribution = {
+    horizons: {
+      '1Y': { start: '2025-12-04', segment: 'backtest', portfolio_return: { CAD: 9.99, USD: 9.99 } },
+      '2Y': { start: '2024-12-04', segment: 'mixed', portfolio_return: { CAD: 9.99, USD: 9.99 } },
+    },
+  }
   it('uses performance, not attribution.portfolio_return, and marks mixed', () => {
     const rows = horizonRows(attribution, performance, bench, '2026-12-04', 'CAD')
-    assert.deepEqual(rows.map((r) => r.h), ['1Y', '2Y'])
+    assert.deepEqual(
+      rows.map((r) => r.h),
+      ['1Y', '2Y'],
+    )
     close(rows[0].portfolio, 0.1)
     close(rows[0].benchmark, 0.05)
     close(rows[0].difference, 0.05)
@@ -122,5 +156,196 @@ describe('horizonRows', () => {
     close(rows[0].benchmark, 0.1)
     assert.equal(rows[1].benchmark, null)
     assert.equal(rows[1].difference, null)
+  })
+})
+
+describe('flatPerformance and alignSeries', () => {
+  it('flattens the file shape to portfolio arrays', () => {
+    const p = {
+      dates: ['a', 'b'],
+      segment: ['backtest', 'live'],
+      CAD: { portfolio: [1, 1], benchmark: [1, 2] },
+      USD: { portfolio: [3, 4], benchmark: [] },
+    }
+    assert.deepEqual(flatPerformance(p), { dates: ['a', 'b'], segment: ['backtest', 'live'], CAD: [1, 1], USD: [3, 4] })
+    assert.equal(flatPerformance(null), null)
+  })
+  it('aligns a series on other dates to the performance dates', () => {
+    const out = alignSeries(['d1', 'd2', 'd3'], ['d2', 'd3'], { CAD: [5, 6], USD: [7, 8] })
+    assert.deepEqual(out.CAD, [null, 5, 6])
+    assert.deepEqual(out.USD, [null, 7, 8])
+    const same = { CAD: [1], USD: [2] }
+    assert.equal(alignSeries(['d1'], ['d1'], same), same)
+    assert.equal(alignSeries(['d1'], ['d1'], null), null)
+  })
+})
+
+describe('chartPerformance', () => {
+  it('swaps in the chosen benchmark and restarts its live segment at 1', () => {
+    const p = {
+      dates: ['a', 'b', 'c'],
+      segment: ['backtest', 'backtest', 'live'],
+      CAD: { portfolio: [1, 1.1, 1], benchmark: [9] },
+    }
+    const out = chartPerformance(p, { CAD: [1, 2, 3], USD: [] })
+    assert.deepEqual(out.CAD.portfolio, [1, 1.1, 1])
+    assert.deepEqual(out.CAD.benchmark, [1, 2, 1.5])
+  })
+  it('keeps the file benchmark without a series', () => {
+    const p = { dates: [], CAD: { portfolio: [], benchmark: [9] } }
+    assert.equal(chartPerformance(p, null), p)
+  })
+})
+
+describe('storyLine', () => {
+  const buy = {
+    bought: '2023-03-14',
+    sold: '2024-11-02',
+    months: 20,
+    return: 0.45,
+    contrib: 0.012,
+    after_sale_6m: -0.05,
+  }
+  it('buys state dates, months, return, points', () => {
+    assert.equal(
+      storyLine('best_buys', buy),
+      'Bought Mar 2023, sold Nov 2024 (20 months): +45.0% in CAD, about +1.2 pts for the portfolio.',
+    )
+    assert.equal(
+      storyLine('worst_buys', { ...buy, sold: null, return: -0.3, contrib: -0.02, months: 1 }),
+      'Bought Mar 2023, still held (1 month): -30.0% in CAD, about -2.0 pts for the portfolio.',
+    )
+  })
+  it('sells state return and the move afterwards', () => {
+    assert.equal(
+      storyLine('good_sells', buy),
+      'Sold Nov 2024 after 20 months, up +45.0% while held. Over the next six months it moved -5.0%.',
+    )
+    assert.equal(
+      storyLine('early_sells', { ...buy, after_sale_6m: null }),
+      'Sold Nov 2024 after 20 months, up +45.0% while held.',
+    )
+  })
+  it('says nothing about scores or reasons', () => {
+    for (const kind of ['best_buys', 'good_sells', 'worst_buys', 'early_sells']) {
+      assert.doesNotMatch(storyLine(kind, buy), /score|rank|because|signal|momentum|rule/i)
+    }
+  })
+  it('unknown kind gives an empty string', () => assert.equal(storyLine('nope', buy), ''))
+})
+
+describe('lockedSections', () => {
+  const full = { 'trades.json': {}, 'holdings_history.json': {}, 'benchmarks.json': { stats: {} } }
+  it('lists what a free response lacks', () => {
+    assert.deepEqual(lockedSections({ 'benchmarks.json': {} }, 'free'), ['trades', 'holdings_history', 'statistics'])
+    assert.deepEqual(lockedSections({ 'trades.json': {}, 'benchmarks.json': {} }, 'free'), [
+      'holdings_history',
+      'statistics',
+    ])
+  })
+  it('is empty for subscribers and complete free-for-all responses', () => {
+    assert.deepEqual(lockedSections({}, 'subscriber'), [])
+    assert.deepEqual(lockedSections(full, 'free'), [])
+  })
+})
+
+describe('contributors', () => {
+  const rows = [3, -1, 5, 0.5, -4, 2].map((contrib, i) => ({ symbol: `S${i}`, contrib }))
+  it('takes top and bottom n by contribution without overlap', () => {
+    const { top, bottom } = contributors(rows, 2)
+    assert.deepEqual(
+      top.map((r) => r.symbol),
+      ['S2', 'S0'],
+    )
+    assert.deepEqual(
+      bottom.map((r) => r.symbol),
+      ['S4', 'S1'],
+    )
+    const small = contributors(rows.slice(0, 3), 8)
+    assert.equal(small.top.length + small.bottom.length, 3)
+  })
+  it('handles missing rows', () => assert.deepEqual(contributors(undefined, 5), { top: [], bottom: [] }))
+})
+
+describe('weightTotals and placeName', () => {
+  const rows = [
+    { country: 'US', sector: 'Tech', weight: 0.3 },
+    { country: 'CA', sector: 'Energy', weight: 0.5 },
+    { country: 'US', sector: 'Energy', weight: 0.1 },
+  ]
+  it('sums the rows when the response has no totals', () => {
+    assert.deepEqual(weightTotals({ rows }, 'country'), [
+      ['CA', 0.5],
+      ['US', 0.4],
+    ])
+    assert.deepEqual(weightTotals({ rows }, 'sector'), [
+      ['Energy', 0.6],
+      ['Tech', 0.3],
+    ])
+  })
+  it('prefers totals sent with the response', () => {
+    const out = weightTotals({ rows: rows.slice(0, 1), country_totals: { US: 0.4, CA: 0.6 } }, 'country')
+    assert.deepEqual(out, [
+      ['CA', 0.6],
+      ['US', 0.4],
+    ])
+  })
+  it('names the unknown-country placeholder', () => {
+    assert.equal(placeName('ZZ'), 'Unknown')
+    assert.equal(placeName('US'), 'US')
+    assert.equal(placeName(null), 'Unknown')
+  })
+})
+
+describe('phase', () => {
+  it('is backtest until the inception date', () => {
+    assert.equal(phase({ inception_date: null, as_of: '2026-12-04' }), 'backtest')
+    assert.equal(phase({ inception_date: '2026-12-20', as_of: '2026-12-11' }), 'backtest')
+    assert.equal(phase({ inception_date: '2026-12-20', as_of: '2026-12-20' }), 'live')
+  })
+})
+
+describe('statsSummary', () => {
+  const node = { full: { portfolio: { cagr: 0.1 }, benchmark: { cagr: 0.05 } }, test: null, live: null }
+  const summary = { name: 'x', stats: { CAD: { full: { cagr: 0.2 } } }, benchmark: { name: 'blend', stats: {} } }
+  const benchmarks = { series: { AA: { name: 'AA fund' } }, stats: { AA: { CAD: node } } }
+  it('builds the summary shape from the chosen benchmark', () => {
+    const out = statsSummary(summary, benchmarks, 'AA')
+    assert.equal(out.stats.CAD.full.cagr, 0.1)
+    assert.equal(out.benchmark.stats.CAD.full.cagr, 0.05)
+    assert.equal(out.benchmark.name, 'AA fund')
+    assert.equal(out.stats.CAD.live, null)
+  })
+  it('falls back to the summary without stats for the key', () => {
+    assert.equal(statsSummary(summary, { series: {} }, 'AA'), summary)
+  })
+})
+
+describe('heroFigures', () => {
+  const performance = {
+    dates: ['2023-12-04', '2024-12-04', '2025-12-04', '2026-12-04'],
+    segment: ['backtest', 'backtest', 'backtest', 'backtest'],
+    CAD: { portfolio: [1, 1.1, 1.21, 1.331], benchmark: [] },
+    USD: { portfolio: [1, 1, 1, 1], benchmark: [] },
+  }
+  const bench = { CAD: [1, 1.05, 1.1025, 1.157625], USD: [] }
+  it('takes the figures from the chained lines', () => {
+    const out = heroFigures(
+      performance,
+      bench,
+      'CAD',
+      { dates: [], horizons: { '1Y': { start: '2025-12-04', segment: 'backtest' } } },
+      '2026-12-04',
+    )
+    close(out.annual, 0.1, 1e-3)
+    close(out.benchmarkAnnual, 0.05, 1e-3)
+    close(out.lastYear, 0.1)
+  })
+  it('gives nulls with no data', () => {
+    assert.deepEqual(heroFigures(null, null, 'CAD', null, null), {
+      annual: null,
+      benchmarkAnnual: null,
+      lastYear: null,
+    })
   })
 })
