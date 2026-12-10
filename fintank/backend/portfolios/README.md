@@ -91,3 +91,52 @@ ones carry `"source": "staging"`. If S3 is unreachable in local mode the list
 still returns the local builds. Local reads are never cached. With `DEBUG=False`
 the folder is ignored entirely. Diagnostics routes: `GET /api/portfolios/review/diagnostics/`
 and `GET /api/portfolios/review/diagnostics/<run_id>/`.
+
+## Public page
+
+Readers see published portfolios at `/portfolios` (list) and `/portfolios/<pid>`
+(one portfolio). Both are client-rendered from two public routes.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/portfolios/` | anyone | The published portfolios as cards. Cached 60 s. |
+| `GET /api/portfolios/<pid>/` | anyone; a valid JWT is optional | `{tier, free_for_all, entry, files}` for the live version. Cached per (portfolio, version, tier) for 7 days. |
+
+A bad or expired token is treated as anonymous (never a 401). The staff review
+routes under `portfolios/review/` are unchanged and still match first.
+`files` holds the public result files; `tiers.py` decides which fields the free
+tier is shown (the rest are replaced by locked placeholders on the page).
+
+### Setting
+
+`PORTFOLIOS_FREE_FOR_ALL` (env, default `True`): while true, everyone gets the
+subscriber view, because the service is free. Turn it off (`False`) when paid
+plans go live. The flag is read on every request and is not part of the cached
+body, so flipping it takes effect without waiting for the 7-day cache.
+
+### Result files
+
+A published build carries the public files listed in `contract.py`. Three were
+added for the page:
+
+- `attribution.json`: contributions by country, sector and holding for each
+  horizon (YTD, 1Y, 2Y, 3Y, 5Y, since inception), with costs and cash as the
+  remainder.
+- `benchmarks.json`: the selectable benchmarks (the default blend and seven
+  single ETFs) with their series and statistics.
+- `decisions.json`: the best and worst buys and the good and early sells over
+  five years, as price facts only.
+
+`summary.json` also carries a one-line tagline. A missing benchmark ETF price
+fails the build's prices check.
+
+### Local development
+
+With `DEBUG=True` and no published version, the detail route falls back to the
+newest local build (see "Local mode") so the owner can see the page before
+publishing. This fallback is ignored with `DEBUG=False`.
+
+### Publishing rule
+
+Publish a portfolio only after the public page is deployed **and** the FMP Data
+Display licence is in place: the published results are built from FMP data.
