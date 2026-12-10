@@ -16,10 +16,14 @@ to S3.
 
 ## Weekly routine
 
-1. The Saturday data pipeline run is published (owner approves, as usual).
-   The weekly build runs after Monday's close (Monday evening or Tuesday), so
-   the decision taken on Friday's close is booked at Monday's close in the
-   same build.
+1. The weekly build runs on **Sunday**, after the Saturday data pipeline run is
+   published (owner approves, as usual). Prices are written once a week by that
+   run, so they end on Friday. A decision counts only once its trade day (the
+   next close, a Monday) is in the data, so each build's last decision is the
+   Friday a week earlier, booked at that Monday's close: the live record runs
+   about one week behind. The progress line "Market data loaded ... prices to"
+   should show the Friday just past; an earlier date means the refresh has not
+   landed yet.
 2. Log in to AWS:
 
    ```bash
@@ -33,9 +37,10 @@ to S3.
    FINTANK_BACKEND=$PWD ../../.venv/bin/python class_files/model_portfolios/build.py small_cap
    ```
 
-   `FINTANK_BACKEND` is only needed until branch `feat/portfolios` is merged. The
-   command prints a build id such as `20261212-0930` and uploads the build to the
-   staging area.
+   `FINTANK_BACKEND=$PWD` is optional now that `feat/portfolios` is merged (the
+   package finds this folder itself). The command prints a progress line per
+   stage (time, peak memory, S3 and FMP requests), then a build id such as
+   `20261212-0930`, and uploads the build to the staging area.
 4. Review: an owner or teammate who is signed in as staff opens
    `/portfolios/review` on the site and checks the new build.
 5. Once the public page exists, publish the reviewed build. Dry run first:
