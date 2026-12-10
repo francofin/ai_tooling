@@ -21,6 +21,9 @@ PUBLIC_FILES = (
     "holdings.json",
     "holdings_history.json",
     "trades.json",
+    "attribution.json",
+    "benchmarks.json",
+    "decisions.json",
 )
 REVIEW_FILES = (
     "universe.json",
@@ -41,12 +44,17 @@ REQUIRED_KEYS = {
     "summary.json": {
         "portfolio_id", "name", "as_of", "currencies", "inception_date",
         "fit_period", "test_period_start", "stats", "benchmark",
-        "disclaimer", "known_limits",
+        "disclaimer", "known_limits", "tagline",
     },
     "performance.json": {"dates", "CAD", "USD", "segment"},
     "holdings.json": {"as_of", "rows", "cash"},
     "holdings_history.json": {"rows"},
     "trades.json": {"rows"},
+    "attribution.json": {"as_of", "method", "horizons"},
+    "benchmarks.json": {"dates", "default", "series", "stats"},
+    "decisions.json": {
+        "as_of", "window_years", "best_buys", "good_sells", "worst_buys", "early_sells",
+    },
     "universe.json": {"as_of", "rows"},
     "trade_reasons.json": {"rows"},
     "exposures.json": {"as_of", "factors", "portfolio", "holdings"},
@@ -79,6 +87,16 @@ _STATS = {**{k: None for k in STAT_KEYS},
           "calendar_year_returns": {_Keys(r"^\d{4}$", None): None}}
 _STATS_BY_CURRENCY = {ccy: {seg: _STATS for seg in SEGMENT_KEYS} for ccy in CURRENCY_KEYS}
 _SERIES = {"portfolio": None, "benchmark": None}
+_ATTR = {
+    "country": {_Keys(r"^[A-Z]{2}$", None): None},
+    "sector": {_Keys(r".+", None): None},
+    "holdings": {"symbol": None, "name": None, "country": None, "sector": None, "contrib": None},
+    "costs_and_cash": None,
+}
+_BENCH_KEY = r"^[A-Za-z0-9.]{1,12}$"
+_DECISION_ROW = {"symbol": None, "name": None, "country": None, "sector": None, "bought": None,
+                 "sold": None, "months": None, "return": None, "contrib": None,
+                 "after_sale_6m": None, "segment": None}
 
 PUBLIC_SCHEMA = {
     "summary.json": {
@@ -86,7 +104,7 @@ PUBLIC_SCHEMA = {
         "inception_date": None, "rules_version": None, "backtest_start": None,
         "fit_period": None, "test_period_start": None, "stats": _STATS_BY_CURRENCY,
         "benchmark": {"name": None, "stats": _STATS_BY_CURRENCY},
-        "disclaimer": None, "known_limits": None,
+        "disclaimer": None, "known_limits": None, "tagline": None,
         "rules_changes": {"date": None, "from": None, "to": None},
     },
     "performance.json": {
@@ -101,6 +119,25 @@ PUBLIC_SCHEMA = {
     "trades.json": {
         "rows": {"date": None, "symbol": None, "action": None, "weight_before": None,
                  "weight_after": None, "segment": None},
+    },
+    "attribution.json": {
+        "as_of": None, "method": None,
+        "horizons": {_Keys(r"^(YTD|1Y|2Y|3Y|5Y|SI)$", {
+            "start": None, "segment": None, "portfolio_return": {"CAD": None, "USD": None},
+            "CAD": _ATTR, "USD": _ATTR}): None},
+    },
+    "benchmarks.json": {
+        "dates": None, "default": None,
+        "series": {_Keys(_BENCH_KEY, {
+            "name": None, "etf_weights": {_Keys(_BENCH_KEY, None): None},
+            "CAD": None, "USD": None}): None},
+        "stats": {_Keys(_BENCH_KEY, {
+            ccy: {seg: {"portfolio": _STATS, "benchmark": _STATS} for seg in SEGMENT_KEYS}
+            for ccy in CURRENCY_KEYS}): None},
+    },
+    "decisions.json": {
+        "as_of": None, "window_years": None, "best_buys": _DECISION_ROW,
+        "good_sells": _DECISION_ROW, "worst_buys": _DECISION_ROW, "early_sells": _DECISION_ROW,
     },
 }
 
