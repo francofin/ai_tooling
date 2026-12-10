@@ -1,13 +1,20 @@
 """Staff-only, read-only API over staged portfolio builds."""
+import logging
+
 from django.conf import settings
 from django.core.cache import cache
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
 
 from . import local_store, store, tiers
 from .permissions import IsFintankStaff
+
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(["GET"])
@@ -43,6 +50,16 @@ def diagnostics_detail(request, run_id):
         return Response(local_store.diagnostics_view(run_id))
     except store.BuildNotFound:
         return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+
+class OptionalJWTAuthentication(JWTAuthentication):
+    """Honour a valid token, treat a bad one as anonymous (public pages never 401)."""
+
+    def authenticate(self, request):
+        try:
+            return super().authenticate(request)
+        except (InvalidToken, AuthenticationFailed):
+            return None
 
 
 LIST_CACHE_KEY = "portfolios:public:list:v1"
@@ -83,20 +100,21 @@ def _list_item(entry, files):
 
 
 @api_view(["GET"])
+@authentication_classes([OptionalJWTAuthentication])
 @permission_classes([AllowAny])
 def public_list(request):
     use_cache = not settings.DEBUG  # local builds change under us
     if use_cache:
         cached = cache.get(LIST_CACHE_KEY)
         if cached is not None:
-            return Response(cached)
+            return Response({"tier": tier, "free_for_all": bool(settings.PORTFOLIOS_FREE_FOR_ALL), **cached})
     try:
         items = []
         for entry in store.live_index():
             try:
                 items.append(_list_item(entry, store.live_build(entry["portfolio_id"])["files"]))
-            except store.BuildNotFound:
-                continue
+            except (store.BuildNotFound, store.StoreUnavailable, KeyError) as error:
+                logger.warning("portfolios: skipping %r in public list: %r", entry, error)
     except store.StoreUnavailable:
         return Response({"detail": "Unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     body = {"portfolios": items}
@@ -106,6 +124,7 @@ def public_list(request):
 
 
 @api_view(["GET"])
+@authentication_classes([OptionalJWTAuthentication])
 @permission_classes([AllowAny])
 def public_detail(request, pid):
     tier = tiers.viewer_tier(request.user)
@@ -116,12 +135,11 @@ def public_detail(request, pid):
         use_cache = not settings.DEBUG
         cached = cache.get(key) if use_cache else None
         if cached is None:
-            cached = {"tier": tier, "free_for_all": bool(settings.PORTFOLIOS_FREE_FOR_ALL),
-                      "entry": entry, "files": tiers.cut(build["files"], tier)}
+            cached = {"entry": entry, "files": tiers.cut(build["files"], tier)}
             if use_cache:
                 cache.set(key, cached, timeout=DETAIL_CACHE_TTL)
     except store.BuildNotFound:
         return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
     except store.StoreUnavailable:
         return Response({"detail": "Unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-    return Response(cached)
+    return Response({"tier": tier, "free_for_all": bool(settings.PORTFOLIOS_FREE_FOR_ALL), **cached})

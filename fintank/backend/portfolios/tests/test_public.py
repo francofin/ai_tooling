@@ -186,6 +186,33 @@ class PublicTests(TestCase):
         UserProfile.objects.create(user=u)
         self.assertEqual(tiers.viewer_tier(self.User.objects.get(pk=u.pk)), "free")
 
+    @override_settings(PORTFOLIOS_FREE_FOR_ALL=False)
+    def test_garbage_token_is_anonymous_not_401(self):
+        with self.fs():
+            for url in (DETAIL, LIST):
+                r = self.client.get(url, HTTP_AUTHORIZATION="Bearer garbage")
+                self.assertEqual(r.status_code, 200)
+            self.assertEqual(self.client.get(DETAIL, HTTP_AUTHORIZATION="Bearer garbage").json()["tier"], "free")
+
+    @override_settings(PORTFOLIOS_FREE_FOR_ALL=False)
+    def test_valid_token_for_pro_is_subscriber(self):
+        from rest_framework_simplejwt.tokens import AccessToken
+        pro = self.user("pro2")
+        UserProfile.objects.create(user=pro, subscription_tier="pro")
+        with self.fs():
+            r = self.client.get(DETAIL, HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(pro)}")
+        self.assertEqual(r.json()["tier"], "subscriber")
+
+    def test_free_for_all_flag_not_stale_from_cache(self):
+        pro = self.user("pro3")
+        UserProfile.objects.create(user=pro, subscription_tier="pro")
+        self.client.force_authenticate(pro)
+        with self.fs():
+            self.assertTrue(self.client.get(DETAIL).json()["free_for_all"])
+            with override_settings(PORTFOLIOS_FREE_FOR_ALL=False):
+                body = self.client.get(DETAIL).json()
+        self.assertEqual((body["tier"], body["free_for_all"]), ("subscriber", False))
+
     def test_free_for_all_default_gives_subscriber(self):
         with self.fs():
             body = self.client.get(DETAIL).json()
