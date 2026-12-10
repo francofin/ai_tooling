@@ -49,6 +49,9 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 # Staff review page: local dry runs folder (used only when DEBUG is True)
 PORTFOLIOS_LOCAL_DIR = os.environ.get("PORTFOLIOS_LOCAL_DIR", "")
 
+# Public portfolio pages: while True every visitor gets the full (subscriber) view.
+PORTFOLIOS_FREE_FOR_ALL = os.environ.get("PORTFOLIOS_FREE_FOR_ALL", "True").lower() in ("1", "true", "yes")
+
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
 
 

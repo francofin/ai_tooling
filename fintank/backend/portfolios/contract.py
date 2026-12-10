@@ -114,6 +114,9 @@ PUBLIC_SCHEMA = {
         "as_of": None,
         "rows": {"symbol": None, "name": None, "country": None, "sector": None, "weight": None},
         "cash": {_Keys(r"^[A-Z]{2}$", None): None},
+        # Added by the free-tier cut (the rows are trimmed, the totals cover all of them).
+        "country_totals": {_Keys(r".+", None): None},
+        "sector_totals": {_Keys(r".+", None): None},
     },
     "holdings_history.json": {"rows": {"date": None, "symbol": None, "weight": None}},
     "trades.json": {

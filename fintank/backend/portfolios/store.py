@@ -8,6 +8,7 @@ import gzip
 import json
 import logging
 
+from django.conf import settings
 from django.core.cache import cache
 
 from utils.StockCalculations import get_fs
@@ -19,6 +20,8 @@ logger = logging.getLogger(__name__)
 INDEX_CACHE_KEY = "portfolios:staging:index:v1"
 INDEX_CACHE_TTL = 60
 BUILD_CACHE_TTL = 7 * 86400  # a staged build never changes
+LIVE_INDEX_CACHE_KEY = "portfolios:live:index:v1"
+LIVE_INDEX_CACHE_TTL = 60
 
 
 class BuildNotFound(Exception):
@@ -126,3 +129,82 @@ def review_build(pid, build_id):
         return local_store.local_build(pid, build_id)
     except BuildNotFound:
         return staged_build(pid, build_id)
+
+
+def live_prefix(pid, version):
+    return contract.live_prefix(pid, version)
+
+
+def _local_entries():
+    """Newest local build per pid as live-index-shaped entries (DEBUG only)."""
+    from . import local_store
+
+    newest = {}
+    for item in local_store.local_index():  # newest first
+        newest.setdefault(item["portfolio_id"], item)
+    entries = []
+    for pid, item in newest.items():
+        try:
+            summary = local_store.local_build(pid, item["build_id"])["public"].get("summary.json", {})
+        except BuildNotFound:
+            continue
+        entries.append({
+            "portfolio_id": pid, "name": item.get("name"), "version": item.get("version"),
+            "build_id": item["build_id"], "as_of": summary.get("as_of"),
+            "inception_date": item.get("inception_date"),
+        })
+    return entries
+
+
+def _live_s3_index():
+    cached = _cache_get(LIVE_INDEX_CACHE_KEY)
+    if cached is not None:
+        return cached
+    try:
+        entries = _read_json(contract.LIVE_INDEX_KEY).get("portfolios", [])
+    except FileNotFoundError:
+        entries = []
+    except Exception as error:
+        raise StoreUnavailable("live index unreadable") from error
+    _cache_set(LIVE_INDEX_CACHE_KEY, entries, LIVE_INDEX_CACHE_TTL)
+    return entries
+
+
+def live_index():
+    entries = list(_live_s3_index())
+    if settings.DEBUG:
+        have = {e.get("portfolio_id") for e in entries}
+        entries += [e for e in _local_entries() if e["portfolio_id"] not in have]
+    return entries
+
+
+def live_build(pid):
+    """{"entry": index entry, "files": {name: payload}} for a published (or, in DEBUG, local) portfolio."""
+    s3_entry = next((e for e in _live_s3_index() if e.get("portfolio_id") == pid), None)
+    if s3_entry is None:
+        local = next((e for e in _local_entries() if e["portfolio_id"] == pid), None) if settings.DEBUG else None
+        if local is None:
+            raise BuildNotFound(pid)
+        from . import local_store
+
+        public = local_store.local_build(pid, local["build_id"])["public"]
+        return {"entry": local, "files": {n: p for n, p in public.items() if n in contract.PUBLIC_FILES}}
+
+    version = s3_entry.get("version")
+    cache_key = f"portfolios:live:build:{pid}:{version}:v1"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+    prefix = live_prefix(pid, version)
+    files = {}
+    try:
+        for name in contract.PUBLIC_FILES:
+            try:
+                files[name] = _read_json(f"{prefix}/{name}")
+            except FileNotFoundError:
+                continue
+    except Exception as error:
+        raise StoreUnavailable(f"live build {pid}/{version} unreadable") from error
+    result = {"entry": s3_entry, "files": files}
+    _cache_set(cache_key, result, BUILD_CACHE_TTL)
+    return result
