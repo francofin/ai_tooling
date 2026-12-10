@@ -10,7 +10,7 @@ const DecisionStories = ({ decisions, subscriber }) => {
   const kinds = Object.keys(STORY_KINDS).filter((k) => subscriber || (decisions[k] || []).length)
   if (!kinds.length && subscriber) return null
   return (
-    <Section title="Key decisions" subtitle="Real cases from the last five years of the backtest, good and bad.">
+    <Section title="Key decisions" subtitle="Real cases from the last five years, good and bad.">
       <Row>
         {kinds.map((kind) => (
           <Col md={6} key={kind}>
@@ -21,9 +21,16 @@ const DecisionStories = ({ decisions, subscriber }) => {
                   <span>
                     <strong>{s.symbol}</strong> <span className="text-muted">{s.name}</span>
                   </span>
-                  <Badge bg="light" text="dark">
-                    {placeName(s.country)} · {s.sector}
-                  </Badge>
+                  <span>
+                    <Badge bg="light" text="dark">
+                      {placeName(s.country)} · {s.sector}
+                    </Badge>{' '}
+                    {s.segment ? (
+                      <Badge bg={s.segment === 'live' ? 'success' : 'secondary'} className="fw-normal">
+                        {s.segment}
+                      </Badge>
+                    ) : null}
+                  </span>
                 </div>
                 <div className="fs-13px mt-1">{storyLine(kind, s)}</div>
               </div>

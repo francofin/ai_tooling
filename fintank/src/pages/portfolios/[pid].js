@@ -26,9 +26,11 @@ import {
   chartPerformance,
   flatPerformance,
   heroFigures,
+  heroLabels,
   lockedSections,
   phase,
   statsSummary,
+  trimPageData,
 } from '@utils/portfolioPublic/public.mjs'
 
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
@@ -55,7 +57,7 @@ export async function getServerSideProps({ params, req, res }) {
   if (response.status !== 200) {
     return { props: { nav: NAV, title: 'Portfolio', unavailable: true } }
   }
-  const { data } = response
+  const data = trimPageData(response.data)
   return { props: { data, nav: NAV, title: data.entry?.name || 'Portfolio' } }
 }
 
@@ -101,13 +103,15 @@ const Portfolio = ({ data }) => {
   const live = phase(entry) === 'live'
   const benchName = (benchmarks?.series?.[benchKey]?.name || 'benchmark').split(' (')[0].split(':')[0]
   const since = String(summary?.backtest_start || '').slice(0, 4)
+  const labels = heroLabels(entry, summary?.backtest_start)
+  const tag = (text) => (text ? `, ${text}` : '')
   const heroFigureRows = [
-    [`a year since ${since}${live ? '' : ', backtest'} (${currency})`, formatPct(figures.annual)],
+    [`a year since ${since}${tag(labels.annual)} (${currency})`, formatPct(figures.annual)],
     [
-      `a year, ${benchName} (${currency})${figures.benchmarkNote ? `, ${figures.benchmarkNote}` : ''}`,
+      `a year, ${benchName}${tag(labels.annual)} (${currency})${figures.benchmarkNote ? `, ${figures.benchmarkNote}` : ''}`,
       formatPct(figures.benchmarkAnnual),
     ],
-    [`last 12 months (${currency})`, formatPct(figures.lastYear)],
+    [`last 12 months${tag(labels.lastYear)} (${currency})`, formatPct(figures.lastYear)],
   ]
   const tagline = summary?.tagline || ''
   const description = `${tagline ? `${tagline}. ` : ''}A Fintank model portfolio: results, holdings and the decisions behind them.`

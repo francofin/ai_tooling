@@ -45,7 +45,10 @@ const HorizonTable = ({ rows, horizon, onChange, currency }) => {
               {shown.map((h) => {
                 const d = byHorizon[h].difference
                 return (
-                  <td key={h} className={`text-end ${d >= 0 ? 'text-success' : 'text-danger'}`}>
+                  <td
+                    key={h}
+                    className={`text-end ${typeof d !== 'number' ? 'text-muted' : d >= 0 ? 'text-success' : 'text-danger'}`}
+                  >
                     {pct(d)}
                   </td>
                 )

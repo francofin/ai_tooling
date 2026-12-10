@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import {
   HORIZONS,
   cardFigures,
+  cardLabels,
+  heroLabels,
+  kindLabel,
+  trimPageData,
+  windowKind,
   ANNUALIZED,
   WINDOWS,
   yearsBetween,
@@ -222,11 +227,17 @@ describe('storyLine', () => {
   it('sells state return and the move afterwards', () => {
     assert.equal(
       storyLine('good_sells', buy),
-      'Sold Nov 2024 after 20 months, up +45.0% while held. Over the next six months it moved -5.0%.',
+      'Sold Nov 2024 after 20 months, up 45.0% while held. Over the next six months it moved -5.0%.',
     )
     assert.equal(
       storyLine('early_sells', { ...buy, after_sale_6m: null }),
-      'Sold Nov 2024 after 20 months, up +45.0% while held.',
+      'Sold Nov 2024 after 20 months, up 45.0% while held.',
+    )
+  })
+  it('a sell at a loss says down, not up -', () => {
+    assert.equal(
+      storyLine('early_sells', { ...buy, return: -0.05, after_sale_6m: null }),
+      'Sold Nov 2024 after 20 months, down 5.0% while held.',
     )
   })
   it('says nothing about scores or reasons', () => {
@@ -445,5 +456,68 @@ describe('cardFigures', () => {
   it('survives a missing headline', () => {
     assert.deepEqual(cardFigures({}, 'CAD'), { annual: '—', benchmark: '—', lastYear: '—' })
     assert.deepEqual(cardFigures(null, 'USD'), { annual: '—', benchmark: '—', lastYear: '—' })
+  })
+})
+
+describe('backtest labels', () => {
+  const live = { inception_date: '2026-12-20', as_of: '2027-01-24' }
+  const before = { inception_date: '2026-12-20', as_of: '2026-12-12' }
+  const none = { inception_date: null, as_of: '2026-12-12' }
+  it('windowKind: backtest before inception, mixed when a live window starts earlier, live after', () => {
+    assert.equal(windowKind(before, '2025-12-12'), 'backtest')
+    assert.equal(windowKind(none, '2025-12-12'), 'backtest')
+    assert.equal(windowKind(live, '2007-01-03'), 'mixed')
+    assert.equal(windowKind(live, '2026-12-20'), 'live')
+  })
+  it('kindLabel is never silent about backtest days', () => {
+    assert.equal(kindLabel('backtest'), 'backtest')
+    assert.equal(kindLabel('mixed'), 'includes backtest')
+    assert.equal(kindLabel('live'), '')
+  })
+  it('hero keeps its labels after inception', () => {
+    assert.deepEqual(heroLabels(live, '2007-01-03'), { annual: 'includes backtest', lastYear: 'includes backtest' })
+    assert.deepEqual(heroLabels(before, '2007-01-03'), { annual: 'backtest', lastYear: 'backtest' })
+    const old = { inception_date: '2026-12-20', as_of: '2028-01-05' }
+    assert.deepEqual(heroLabels(old, '2007-01-03'), { annual: 'includes backtest', lastYear: '' })
+  })
+  it('card uses the page phase and labels its summary figures backtest', () => {
+    assert.deepEqual(cardLabels(live), { live: true, annual: 'backtest', lastYear: 'includes backtest' })
+    // an inception date in the future is not live yet, whatever the entry carries
+    assert.deepEqual(cardLabels(before), { live: false, annual: 'backtest', lastYear: 'backtest' })
+    assert.equal(cardLabels(none).live, false)
+  })
+})
+
+describe('trimPageData', () => {
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    date: `d${i}`,
+    symbol: 'A',
+    action: i % 5 === 0 ? 'rebalance' : 'buy',
+  }))
+  const data = {
+    tier: 'subscriber',
+    entry: { name: 'x' },
+    files: { 'summary.json': { a: 1 }, 'holdings_history.json': { rows: [1, 2, 3] }, 'trades.json': { rows } },
+  }
+  it('drops holdings history and keeps the last 30 non-rebalance trades', () => {
+    const out = trimPageData(data)
+    assert.equal('holdings_history.json' in out.files, false)
+    const kept = out.files['trades.json'].rows
+    assert.equal(kept.length, 30)
+    assert.ok(kept.every((t) => t.action !== 'rebalance'))
+    assert.equal(kept.at(-1).date, 'd49')
+    assert.deepEqual(out.files['summary.json'], { a: 1 })
+    assert.equal(data.files['trades.json'].rows.length, 50)
+  })
+  it('a free response without trades stays locked', () => {
+    const free = { tier: 'free', files: { 'summary.json': {} } }
+    const out = trimPageData(free)
+    assert.equal(lockedSections(out.files, 'free').includes('trades'), true)
+  })
+  it('a subscriber with trimmed trades is not locked', () => {
+    assert.deepEqual(lockedSections(trimPageData(data).files, 'subscriber'), [])
+  })
+  it('passes through data without files', () => {
+    assert.equal(trimPageData(null), null)
   })
 })

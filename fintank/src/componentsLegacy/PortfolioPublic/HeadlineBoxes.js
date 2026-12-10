@@ -6,8 +6,8 @@ import { formatPct } from '@componentsLegacy/Portfolios/format'
 const HeadlineBoxes = ({ summary, currency }) => {
   const headline = summary?.stats?.[currency]?.full || {}
   const boxes = [
-    [`Sharpe (${currency})`, typeof headline.sharpe === 'number' ? headline.sharpe.toFixed(2) : '—'],
-    [`Worst fall (${currency})`, formatPct(headline.max_drawdown)],
+    [`Sharpe (${currency}), backtest`, typeof headline.sharpe === 'number' ? headline.sharpe.toFixed(2) : '—'],
+    [`Worst fall (${currency}), backtest`, formatPct(headline.max_drawdown)],
     ['Since', summary?.backtest_start || '—'],
   ]
   return (

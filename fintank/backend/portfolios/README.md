@@ -96,7 +96,7 @@ and `GET /api/portfolios/review/diagnostics/<run_id>/`.
 ## Public page
 
 Readers see published portfolios at `/portfolios` (list) and `/portfolios/<pid>`
-(one portfolio). Both are client-rendered from two public routes.
+(one portfolio). Both are server-rendered (`getServerSideProps`) from two public routes.
 
 | Route | Who | What |
 |---|---|---|

@@ -168,6 +168,7 @@ const month = (d) => {
 }
 const pct = (v) => (isNum(v) ? `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : '—')
 const pts = (v) => (isNum(v) ? `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} pts` : '—')
+const plainPct = (v) => (isNum(v) ? `${Math.abs(v * 100).toFixed(1)}%` : '—')
 const held = (months) => (isNum(months) ? ` (${months} ${months === 1 ? 'month' : 'months'})` : '')
 
 export const STORY_KINDS = {
@@ -187,7 +188,7 @@ export const storyLine = (kind, row) => {
   if (kind === 'good_sells' || kind === 'early_sells') {
     const months = isNum(row.months) ? ` after ${row.months} ${row.months === 1 ? 'month' : 'months'}` : ''
     const after = isNum(row.after_sale_6m) ? ` Over the next six months it moved ${pct(row.after_sale_6m)}.` : ''
-    return `Sold ${month(row.sold)}${months}, up ${pct(row.return)} while held.${after}`
+    return `Sold ${month(row.sold)}${months}, ${isNum(row.return) && row.return < 0 ? 'down' : 'up'} ${plainPct(row.return)} while held.${after}`
   }
   return ''
 }
@@ -228,6 +229,54 @@ export const placeName = (code) => (!code || code === 'ZZ' ? 'Unknown' : code)
 /** Backtest until the inception date, live from then on. */
 export const phase = (entry) =>
   entry?.inception_date && entry.as_of && entry.as_of >= entry.inception_date ? 'live' : 'backtest'
+
+/**
+ * Where a figure's window sits. `start` is the window's first day: with no live record it is all
+ * backtest; with one, a window that begins before the inception date still holds backtest days.
+ */
+export const windowKind = (entry, start) => {
+  if (phase(entry) !== 'live') return 'backtest'
+  return start && start >= entry.inception_date ? 'live' : 'mixed'
+}
+
+/** The label a figure carries: nothing for live days only, never silent about backtest days. */
+export const kindLabel = (kind) => (kind === 'backtest' ? 'backtest' : kind === 'mixed' ? 'includes backtest' : '')
+
+/** `n` days before an ISO date, as an ISO date. */
+export const daysBefore = (iso, n) => new Date(new Date(iso).getTime() - n * 86400000).toISOString().slice(0, 10)
+
+/** Labels for the three hero figures: the annual one spans the whole record, the last 12 months the final year. */
+export const heroLabels = (entry, backtestStart) => ({
+  annual: kindLabel(windowKind(entry, backtestStart)),
+  lastYear: kindLabel(entry?.as_of ? windowKind(entry, daysBefore(entry.as_of, 365)) : 'backtest'),
+})
+
+/** The list card's labels: its annual figures come from the summary's backtest window, always labelled so. */
+export const cardLabels = (entry) => ({
+  live: phase(entry) === 'live',
+  annual: 'backtest',
+  lastYear: entry?.as_of ? kindLabel(windowKind(entry, daysBefore(entry.as_of, 365))) : 'backtest',
+})
+
+/**
+ * The page's props from the API response: holdings_history.json is never read and trades.json is cut
+ * to the rows the page shows, so the server-rendered page data stays small. Absent files stay absent
+ * (a free response has no trades.json, which keeps its locked card).
+ */
+export const RECENT_TRADES = 30
+export const trimPageData = (data) => {
+  if (!data?.files) return data
+  const files = { ...data.files }
+  delete files['holdings_history.json']
+  const trades = files['trades.json']
+  if (trades?.rows) {
+    files['trades.json'] = {
+      ...trades,
+      rows: trades.rows.filter((t) => t.action !== 'rebalance').slice(-RECENT_TRADES),
+    }
+  }
+  return { ...data, files }
+}
 
 /** summary.json with its statistics replaced by the chosen benchmark's, when benchmarks.json has them. */
 export const statsSummary = (summary, benchmarks, benchKey) => {
