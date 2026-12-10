@@ -5,14 +5,16 @@ import { formatPct } from '@componentsLegacy/Portfolios/format'
 import LockedCard from './LockedCard'
 import Section from './Section'
 
-const RecentTrades = ({ trades }) => {
+const RecentTrades = ({ trades, locked }) => {
   const recent = (trades?.rows || [])
     .filter((t) => t.action !== 'rebalance')
     .slice(-30)
     .reverse()
   return (
     <Section title="Recent trades" subscriberOnly>
-      {trades ? (
+      {locked ? (
+        <LockedCard what="Every buy and sell, each month" />
+      ) : trades ? (
         <Table size="sm">
           <thead>
             <tr>
@@ -36,7 +38,7 @@ const RecentTrades = ({ trades }) => {
           </tbody>
         </Table>
       ) : (
-        <LockedCard what="Every buy and sell, each month" />
+        <p className="text-muted fs-13px mb-0">Trades are not in this build.</p>
       )}
     </Section>
   )

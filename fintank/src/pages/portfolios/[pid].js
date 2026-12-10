@@ -22,7 +22,7 @@ import RecentTrades from '@componentsLegacy/PortfolioPublic/RecentTrades'
 import RollingCharts from '@componentsLegacy/PortfolioPublic/RollingCharts'
 import Section from '@componentsLegacy/PortfolioPublic/Section'
 import {
-  alignSeries,
+  benchmarkSeries,
   chartPerformance,
   flatPerformance,
   heroFigures,
@@ -88,8 +88,8 @@ const Portfolio = ({ data }) => {
 
   const flat = useMemo(() => flatPerformance(performance), [performance])
   const benchSeries = useMemo(
-    () => alignSeries(flat?.dates || [], benchmarks?.dates, benchmarks?.series?.[benchKey]),
-    [flat, benchmarks, benchKey],
+    () => benchmarkSeries(benchKey, performance, benchmarks),
+    [performance, benchmarks, benchKey],
   )
   const chartData = useMemo(() => chartPerformance(performance, benchSeries), [performance, benchSeries])
   const figures = useMemo(
@@ -103,7 +103,10 @@ const Portfolio = ({ data }) => {
   const since = String(summary?.backtest_start || '').slice(0, 4)
   const heroFigureRows = [
     [`a year since ${since}${live ? '' : ', backtest'} (${currency})`, formatPct(figures.annual)],
-    [`a year, ${benchName} (${currency})`, formatPct(figures.benchmarkAnnual)],
+    [
+      `a year, ${benchName} (${currency})${figures.benchmarkNote ? `, ${figures.benchmarkNote}` : ''}`,
+      formatPct(figures.benchmarkAnnual),
+    ],
     [`last 12 months (${currency})`, formatPct(figures.lastYear)],
   ]
   const tagline = summary?.tagline || ''
@@ -143,9 +146,13 @@ const Portfolio = ({ data }) => {
           />
           <DecisionStories decisions={decisions} subscriber={subscriber} />
           <PublicHoldings holdings={holdings} subscriber={subscriber} />
-          <RecentTrades trades={locked.includes('trades') ? null : trades} />
+          <RecentTrades trades={trades} locked={locked.includes('trades')} />
 
-          <Section title="Full statistics" subtitle={`Compared with ${benchName}.`} subscriberOnly>
+          <Section
+            title="Full statistics"
+            subtitle={`Compared with ${benchmarks?.series?.[benchKey]?.name || 'the benchmark'}.`}
+            subscriberOnly
+          >
             {locked.includes('statistics') ? (
               <LockedCard what="Full statistics and calendar-year returns" />
             ) : (

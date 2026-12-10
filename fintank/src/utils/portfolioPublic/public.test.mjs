@@ -12,6 +12,8 @@ import {
   rolling,
   withBenchmark,
   horizonRows,
+  benchmarkLine,
+  benchmarkSeries,
   flatPerformance,
   alignSeries,
   chartPerformance,
@@ -237,11 +239,8 @@ describe('storyLine', () => {
 describe('lockedSections', () => {
   const full = { 'trades.json': {}, 'holdings_history.json': {}, 'benchmarks.json': { stats: {} } }
   it('lists what a free response lacks', () => {
-    assert.deepEqual(lockedSections({ 'benchmarks.json': {} }, 'free'), ['trades', 'holdings_history', 'statistics'])
-    assert.deepEqual(lockedSections({ 'trades.json': {}, 'benchmarks.json': {} }, 'free'), [
-      'holdings_history',
-      'statistics',
-    ])
+    assert.deepEqual(lockedSections({ 'benchmarks.json': {} }, 'free'), ['trades', 'statistics'])
+    assert.deepEqual(lockedSections({ 'trades.json': {}, 'benchmarks.json': {} }, 'free'), ['statistics'])
   })
   it('is empty for subscribers and complete free-for-all responses', () => {
     assert.deepEqual(lockedSections({}, 'subscriber'), [])
@@ -346,6 +345,85 @@ describe('heroFigures', () => {
       annual: null,
       benchmarkAnnual: null,
       lastYear: null,
+      benchmarkNote: null,
     })
+  })
+})
+
+describe('benchmarkLine across inception', () => {
+  // Blend restarts at 1 on the first live day, like the portfolio; the ETF line is continuous.
+  const dates = ['2025-12-04', '2026-06-04', '2026-12-04', '2027-06-04']
+  const performance = {
+    dates,
+    segment: ['backtest', 'backtest', 'live', 'live'],
+    CAD: { portfolio: [1, 1.1, 1, 1.05], benchmark: [1, 1.2, 1, 1.1] },
+    USD: { portfolio: [], benchmark: [] },
+  }
+  const benchmarks = { dates, series: { AA: { name: 'AA', CAD: [1, 1.2, 1.2, 1.32], USD: [] } } }
+  it('chains the blend into one continuous line', () => {
+    const line = benchmarkLine('blend', performance, benchmarks, 'CAD')
+    assert.deepEqual(
+      line.map((v) => Number(v.toFixed(6))),
+      [1, 1.2, 1.2, 1.32],
+    )
+  })
+  it('leaves a single ETF series as it is', () => {
+    assert.deepEqual(benchmarkLine('AA', performance, benchmarks, 'CAD'), [1, 1.2, 1.2, 1.32])
+    assert.deepEqual(benchmarkLine('nope', performance, benchmarks, 'CAD'), [])
+  })
+  it('gives the right horizon return across inception', () => {
+    const attribution = { horizons: { '1Y': { start: '2025-12-04', segment: 'mixed' } } }
+    const bench = benchmarkSeries('blend', performance, benchmarks)
+    const rows = horizonRows(attribution, flatPerformance(performance), bench, '2027-06-04', 'CAD')
+    close(rows[0].benchmark, 0.32)
+    close(rows[0].portfolio, 1.1 * 1.05 - 1)
+  })
+  it('has no jump in rolling returns at inception', () => {
+    const many = Array.from({ length: 30 }, (_, i) => `2026-01-${String(i + 1).padStart(2, '0')}`)
+    const seg = many.map((_, i) => (i < 15 ? 'backtest' : 'live'))
+    const raw = many.map((_, i) => (i < 15 ? 1 + i * 0.01 : 1 + (i - 15) * 0.01))
+    const perf = {
+      dates: many,
+      segment: seg,
+      CAD: { portfolio: raw, benchmark: raw },
+      USD: { portfolio: [], benchmark: [] },
+    }
+    const line = benchmarkLine('blend', perf, null, 'CAD')
+    const { ret } = rolling(
+      many,
+      line,
+      many.map(() => 'backtest'),
+      5,
+      1,
+    )
+    assert.ok(ret.every((p) => Math.abs(p.y) < 0.2))
+  })
+  it('chart benchmark is rebased once', () => {
+    const bench = benchmarkSeries('blend', performance, benchmarks)
+    const out = chartPerformance(performance, bench)
+    assert.deepEqual(
+      out.CAD.benchmark.map((v) => Number(v.toFixed(6))),
+      [1, 1.2, 1, 1.1],
+    )
+  })
+})
+
+describe('heroFigures like for like', () => {
+  const performance = {
+    dates: ['2023-12-04', '2024-12-04', '2025-12-04'],
+    segment: ['backtest', 'backtest', 'backtest'],
+    CAD: { portfolio: [1, 1.1, 1.21], benchmark: [] },
+    USD: { portfolio: [], benchmark: [] },
+  }
+  it('uses the portfolio window and notes a late benchmark', () => {
+    const late = { CAD: [null, 1, 1.1025], USD: [] }
+    const out = heroFigures(performance, late, 'CAD', null, '2025-12-04')
+    assert.equal(out.benchmarkAnnual, null)
+    assert.equal(out.benchmarkNote, 'benchmark history starts 2024-12-04')
+  })
+  it('has no note when the benchmark covers the window', () => {
+    const out = heroFigures(performance, { CAD: [1, 1.05, 1.1025], USD: [] }, 'CAD', null, '2025-12-04')
+    close(out.benchmarkAnnual, 0.05, 1e-3)
+    assert.equal(out.benchmarkNote, null)
   })
 })

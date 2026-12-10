@@ -8,7 +8,7 @@ import Section from './Section'
 const DecisionStories = ({ decisions, subscriber }) => {
   if (!decisions) return null
   const kinds = Object.keys(STORY_KINDS).filter((k) => subscriber || (decisions[k] || []).length)
-  if (!kinds.length) return null
+  if (!kinds.length && subscriber) return null
   return (
     <Section title="Key decisions" subtitle="Real cases from the last five years of the backtest, good and bad.">
       <Row>

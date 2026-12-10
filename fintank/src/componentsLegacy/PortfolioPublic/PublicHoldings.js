@@ -7,8 +7,6 @@ import Bars from './Bars'
 import LockedCard from './LockedCard'
 import Section from './Section'
 
-const pct = (v) => formatPct(v)
-
 const PublicHoldings = ({ holdings, subscriber }) => {
   const rows = useMemo(() => [...(holdings?.rows || [])].sort((a, b) => b.weight - a.weight), [holdings])
   const countries = useMemo(() => weightTotals(holdings, 'country').map(([k, v]) => [placeName(k), v]), [holdings])
@@ -47,9 +45,9 @@ const PublicHoldings = ({ holdings, subscriber }) => {
         </Col>
         <Col md={5}>
           <h6>Country</h6>
-          <Bars entries={countries} format={pct} height={Math.max(130, countries.length * 36)} name="Weight" />
+          <Bars entries={countries} format={formatPct} height={Math.max(130, countries.length * 36)} name="Weight" />
           <h6>Sector</h6>
-          <Bars entries={sectors} format={pct} height={Math.max(200, sectors.length * 30)} name="Weight" />
+          <Bars entries={sectors} format={formatPct} height={Math.max(200, sectors.length * 30)} name="Weight" />
         </Col>
       </Row>
     </Section>

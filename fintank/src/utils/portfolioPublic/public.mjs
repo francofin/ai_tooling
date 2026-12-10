@@ -197,7 +197,6 @@ export const lockedSections = (files, tier) => {
   if (tier !== 'free') return []
   const out = []
   if (!files?.['trades.json']) out.push('trades')
-  if (!files?.['holdings_history.json']) out.push('holdings_history')
   if (!files?.['benchmarks.json']?.stats) out.push('statistics')
   return out
 }
@@ -248,16 +247,58 @@ export const statsSummary = (summary, benchmarks, benchKey) => {
   }
 }
 
-/** Hero figures: annual growth of the portfolio and the benchmark since the start, and the last 12 months. */
-export const heroFigures = (performance, benchSeries, currency, attribution, asOf) => {
+/**
+ * One continuous benchmark line on the performance dates. The blend is the file's own benchmark column,
+ * whose live part restarts at 1 like the portfolio's, so it is chained; a single ETF is continuous already.
+ */
+export const benchmarkLine = (key, performance, benchmarks, ccy) => {
   const flat = flatPerformance(performance)
-  if (!flat) return { annual: null, benchmarkAnnual: null, lastYear: null }
+  if (!flat) return []
+  if (key === 'blend') {
+    const values = performance?.[ccy]?.benchmark || []
+    return chainedGrowth({ dates: flat.dates, segment: flat.segment, X: values }, 'X')
+  }
+  const series = benchmarks?.series?.[key]
+  if (!series) return []
+  return alignSeries(flat.dates, benchmarks.dates, series)[ccy] || []
+}
+
+/** {CAD, USD} continuous benchmark lines for the chosen key. */
+export const benchmarkSeries = (key, performance, benchmarks) => ({
+  CAD: benchmarkLine(key, performance, benchmarks, 'CAD'),
+  USD: benchmarkLine(key, performance, benchmarks, 'USD'),
+})
+
+/**
+ * Hero figures. The benchmark's annual growth covers the portfolio's own window (same first and last
+ * priced day); with no benchmark value on the first day it is null and `benchmarkNote` says where it starts.
+ */
+export const heroFigures = (performance, benchSeries, currency, attribution, asOf) => {
+  const none = { annual: null, benchmarkAnnual: null, lastYear: null, benchmarkNote: null }
+  const flat = flatPerformance(performance)
+  if (!flat) return none
   const line = chainedGrowth(flat, currency)
   const benchLine = benchSeries?.[currency] || []
+  const first = line.findIndex(isNum)
+  let last = -1
+  line.forEach((v, i) => {
+    if (isNum(v)) last = i
+  })
+  let benchmarkAnnual = null
+  let benchmarkNote = null
+  if (first >= 0 && benchLine.length) {
+    if (isNum(benchLine[first]) && isNum(benchLine[last])) {
+      benchmarkAnnual = annualGrowth(flat.dates.slice(first, last + 1), benchLine.slice(first, last + 1))
+    } else {
+      const start = benchLine.findIndex(isNum)
+      benchmarkNote = start >= 0 ? `benchmark history starts ${flat.dates[start]}` : 'no benchmark history'
+    }
+  }
   const lastYear = horizonRows(attribution, flat, benchSeries, asOf, currency).find((r) => r.h === '1Y')
   return {
     annual: annualGrowth(flat.dates, line),
-    benchmarkAnnual: benchLine.length ? annualGrowth(flat.dates, benchLine) : null,
+    benchmarkAnnual,
     lastYear: lastYear ? lastYear.portfolio : null,
+    benchmarkNote,
   }
 }
