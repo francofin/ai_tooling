@@ -25,6 +25,10 @@ def public_payloads():
         "holdings.json": {"as_of": "2026-12-11", "rows": [], "cash": {}},
         "holdings_history.json": {"rows": []},
         "trades.json": {"rows": []},
+        "attribution.json": {"as_of": "2026-12-11", "method": "m", "horizons": {}},
+        "benchmarks.json": {"dates": [], "default": "AA", "series": {}, "stats": {}},
+        "decisions.json": {"as_of": "2026-12-11", "window_years": 3, "best_buys": [],
+                           "good_sells": [], "worst_buys": [], "early_sells": []},
     }
 
 
@@ -71,7 +75,7 @@ class PublishTests(TestCase):
     def test_only_public_files_copied(self):
         publish(PID, BID, self.s3)
         live = [k for k in self.keys() if k.startswith("portfolios/live/") and k != contract.LIVE_INDEX_KEY]
-        self.assertEqual(len(live), 5)
+        self.assertEqual(len(live), len(contract.PUBLIC_FILES))
         for k in live:
             self.assertNotIn("review", k)
             self.assertNotIn("universe", k)
@@ -196,7 +200,7 @@ class PublishTests(TestCase):
                 p.stop()
         self.assertEqual(self.keys(), before)
         self.assertEqual(written[-1], contract.LIVE_INDEX_KEY)
-        self.assertEqual(len(written), 6)
+        self.assertEqual(len(written), len(contract.PUBLIC_FILES) + 1)
 
     def test_unpublish_index_first(self):
         publish(PID, BID, self.s3)

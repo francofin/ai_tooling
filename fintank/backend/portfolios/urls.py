@@ -25,8 +25,10 @@ register_converter(BuildIdConverter, "build_id")
 app_name = "portfolios"
 
 urlpatterns = [
+    path("portfolios/", views.public_list, name="public_list"),
     path("portfolios/review/", views.review_list, name="review_list"),
     path("portfolios/review/diagnostics/", views.diagnostics_list, name="diagnostics_list"),
     path("portfolios/review/diagnostics/<build_id:run_id>/", views.diagnostics_detail, name="diagnostics_detail"),
     path("portfolios/review/<pid:pid>/<build_id:build_id>/", views.review_build, name="review_build"),
+    path("portfolios/<pid:pid>/", views.public_detail, name="public_detail"),
 ]
