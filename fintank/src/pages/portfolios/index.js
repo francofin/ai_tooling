@@ -12,7 +12,8 @@ import PortfolioHero from '@componentsLegacy/PortfolioPublic/PortfolioHero'
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 const NAV = { light: true, classes: 'shadow', color: 'white' }
 const SUMMARY = {
-  disclaimer: 'Research and commentary, not investment advice.',
+  disclaimer:
+    'Fintank portfolios are hypothetical model portfolios published as research and commentary. They are not investment advice or a recommendation to buy or sell any security. Backtested results are simulated and do not reflect actual trading.',
   known_limits: [
     "Results before a portfolio's inception date are backtests: a simulation of the rules on past data, not live results.",
     'Past performance does not predict future returns.',
@@ -65,7 +66,9 @@ const PortfolioList = ({ portfolios, unavailable }) => {
               </Row>
             </>
           )}
-          <Disclaimer summary={SUMMARY} />
+          <div className="mt-4">
+            <Disclaimer summary={SUMMARY} />
+          </div>
         </Container>
       </section>
     </>
