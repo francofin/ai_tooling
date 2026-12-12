@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import Layout from '@componentsLegacy/Layout'
 import { DjangoAuthProvider } from '@context/authContext'
+import { PersistBootstrappedContext } from '@context/persistContext'
 // import { AccountContextProvider } from "@context/accountContext";
 import { Provider } from 'react-redux'
 import { persistStore } from 'redux-persist'
@@ -27,12 +28,24 @@ const App = ({ Component, pageProps, ...rest }) => {
 
   return (
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
-        <DjangoAuthProvider>
-          <Layout {...pageProps}>
-            <Component {...pageProps} />
-          </Layout>
-        </DjangoAuthProvider>
+      {/*
+        A function child makes PersistGate render the page straight away, on the
+        server too, instead of rendering nothing until the saved state has been
+        restored from localStorage (which the server never has). With
+        `loading={null}` every page reached crawlers and link previews as an
+        empty body with no <title>. The few readers of restored state wait on
+        PersistBootstrappedContext instead.
+      */}
+      <PersistGate persistor={persistor}>
+        {(bootstrapped) => (
+          <PersistBootstrappedContext.Provider value={bootstrapped}>
+            <DjangoAuthProvider>
+              <Layout {...pageProps}>
+                <Component {...pageProps} />
+              </Layout>
+            </DjangoAuthProvider>
+          </PersistBootstrappedContext.Provider>
+        )}
       </PersistGate>
     </Provider>
   )

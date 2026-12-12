@@ -8,6 +8,7 @@ import axios from 'axios'
 import { useRouter } from 'next/router'
 import RankingListPagination from '@componentsLegacy/RankingPagination'
 import { connect } from 'react-redux'
+import { usePersistBootstrapped } from '@context/persistContext'
 
 // The slugs factor-performance.js opens with window.open(), mapped to the same
 // headings it dispatches as `bucketName`. The store is the source of truth for
@@ -68,6 +69,9 @@ const RankingTables = (props) => {
   const bucketName = bucketResults.bucketName || slugTitle || 'Factor Rankings'
 
   const hasBuckets = bucketKeys.length > 0
+  // The page now renders before redux-persist restores the store (see _app.js),
+  // so wait for the restore before deciding there is nothing to show.
+  const bootstrapped = usePersistBootstrapped()
 
   const [bucketRequest, setBucketRequest] = useState(bucketKeys[0] ?? null)
 
@@ -105,7 +109,11 @@ const RankingTables = (props) => {
           </Row>
         </Container>
       </section>
-      {hasBuckets ? (
+      {!bootstrapped ? (
+        <Container className="position-relative mt-n7 z-index-20">
+          <div className="search-bar p-4 p-lg-5 text-center text-muted">Loading rankings…</div>
+        </Container>
+      ) : hasBuckets ? (
         <React.Fragment>
           <Container className="position-relative mt-n7 z-index-20">
             <Tab.Container id="top-tabs" activeKey={bucketRequest} onSelect={handleBucketRequest}>
