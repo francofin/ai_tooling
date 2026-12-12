@@ -1,0 +1,184 @@
+// /about: dark hero with figures, feature cards, steps, founder note, CTA.
+
+.about-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 88vh;
+  padding: 7rem 0 4rem;
+  overflow: hidden;
+
+  // Deep navy to the site blue, so the photo reads as texture behind the text.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      135deg,
+      rgba(8, 10, 28, 0.94) 0%,
+      rgba(8, 10, 28, 0.78) 45%,
+      rgba(78, 102, 248, 0.55) 100%
+    );
+  }
+}
+
+.about-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.about-eyebrow {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.about-highlight {
+  background: linear-gradient(90deg, #8ea0ff, #4e66f8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.about-lead {
+  max-width: 40rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.about-figures {
+  margin-top: 4rem;
+}
+
+.about-figure {
+  height: 100%;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: $border-radius-lg;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+}
+
+.about-figure-value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.about-figure-label {
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.about-figure-note {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.about-section-lead {
+  max-width: 38rem;
+}
+
+.about-feature {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.75rem;
+  border: 1px solid $gray-200;
+  border-radius: $border-radius-lg;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-4px);
+    border-color: rgba(var(--bs-primary-rgb), 0.35);
+    box-shadow: 0 1rem 2rem rgba(8, 10, 28, 0.1);
+    color: inherit;
+  }
+
+  h3 {
+    color: $gray-900;
+  }
+}
+
+.about-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1.25rem;
+  border-radius: 0.75rem;
+  background: rgba(var(--bs-primary-rgb), 0.1);
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
+
+.about-feature-link {
+  margin-top: auto;
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+
+.about-step {
+  position: relative;
+  height: 100%;
+  padding: 2rem 1.75rem 1.75rem;
+  border-radius: $border-radius-lg;
+  background: #fff;
+  box-shadow: 0 0.25rem 1rem rgba(8, 10, 28, 0.05);
+}
+
+.about-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.about-founder-photo {
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 0.5rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8ea0ff, #4e66f8);
+  box-shadow: 0 1rem 2.5rem rgba(78, 102, 248, 0.25);
+}
+
+.about-quote {
+  margin: 0 0 1.5rem;
+  padding-left: 1.5rem;
+  border-left: 4px solid var(--bs-primary);
+  font-size: 1.15rem;
+  color: $gray-700;
+}
+
+.about-cta {
+  padding: 5rem 0;
+  background: linear-gradient(135deg, #0a0c22 0%, #4e66f8 100%);
+}
+
+.about-cta-icon {
+  font-size: 2rem;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-feature {
+    transition: none;
+
+    &:hover,
+    &:focus-visible {
+      transform: none;
+    }
+  }
+}
