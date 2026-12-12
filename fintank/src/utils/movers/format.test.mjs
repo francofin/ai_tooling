@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { fmtPct, fmtVolume, fmtSessionLabel, MARKETS, SIZE_LABELS, NO_REASON_COPY } from './format.mjs'
+import { fmtPct, fmtVolume, fmtSessionLabel, fmtName, MARKETS, SIZE_LABELS, NO_REASON_COPY } from './format.mjs'
 
 describe('fmtPct', () => {
   it('signs and rounds to one decimal', () => {
@@ -60,9 +60,45 @@ describe('fmtSessionLabel', () => {
 
 describe('constants', () => {
   it('exposes markets, size labels and copy', () => {
-    assert.deepEqual(MARKETS, [{ value: 'us', label: 'US' }, { value: 'tsx', label: 'TSX' }])
+    assert.deepEqual(MARKETS, [
+      { value: 'us', label: 'US' },
+      { value: 'tsx', label: 'TSX' },
+    ])
     assert.equal(SIZE_LABELS.us.large, 'Large caps (S&P 500)')
     assert.equal(SIZE_LABELS.tsx.small, 'Small caps (TSX SmallCap)')
     assert.equal(NO_REASON_COPY, "Moves only. We don't say why a stock moved.")
+  })
+})
+
+describe('fmtName', () => {
+  it('title-cases an all-caps name and keeps company suffixes readable', () => {
+    assert.equal(fmtName('UNITED AIRLINES HOLDINGS INC', 'UAL'), 'United Airlines Holdings Inc')
+    assert.equal(fmtName('META PLATFORMS INC CLASS A', 'META'), 'Meta Platforms Inc Class A')
+    assert.equal(fmtName('DELL TECHNOLOGIES C', 'DELL'), 'Dell Technologies C')
+  })
+  it('keeps the ticker and vowel-less abbreviations in capitals', () => {
+    assert.equal(fmtName('APA CORP', 'APA'), 'APA Corp')
+    assert.equal(fmtName('CF INDUSTRIES HOLDINGS INC', 'CF'), 'CF Industries Holdings Inc')
+    assert.equal(fmtName('LYONDELLBASELL INDU CL A', 'LYB'), 'Lyondellbasell Indu CL A')
+  })
+  it('keeps known acronyms and roman numerals in capitals', () => {
+    assert.equal(fmtName('BROOKFIELD RENEWABLE PARTNERS LP', 'BEP'), 'Brookfield Renewable Partners LP')
+    assert.equal(fmtName('AT&T INC', 'T'), 'AT&T Inc')
+    assert.equal(fmtName('ACME HOLDINGS II', 'ACM'), 'Acme Holdings II')
+  })
+  it('lower-cases small joining words inside the name, not at the start', () => {
+    assert.equal(fmtName('BANK OF NOVA SCOTIA', 'BNS'), 'Bank of Nova Scotia')
+    assert.equal(fmtName('THE TRADE DESK INC', 'TTD'), 'The Trade Desk Inc')
+  })
+  it('handles hyphens, Mc names and apostrophes', () => {
+    assert.equal(fmtName('COCA-COLA CO', 'KO'), 'Coca-Cola Co')
+    assert.equal(fmtName("MCDONALD'S CORP", 'MCD'), "McDonald's Corp")
+  })
+  it('leaves names that already have lower-case letters alone', () => {
+    assert.equal(fmtName('Shopify Inc.', 'SHOP'), 'Shopify Inc.')
+  })
+  it('returns a dash for a missing name', () => {
+    assert.equal(fmtName(null, 'X'), '—')
+    assert.equal(fmtName('', 'X'), '—')
   })
 })

@@ -1,17 +1,20 @@
-import React from "react"
-import Link from "next/link"
-import { Row, Col, Table } from "react-bootstrap"
-import { fmtPct, fmtVolume, SIZE_LABELS } from "../../utils/movers/format.mjs"
+import React from 'react'
+import Link from 'next/link'
+import { Row, Col, Table } from 'react-bootstrap'
+import { fmtName, fmtPct, fmtVolume, SIZE_LABELS } from '../../utils/movers/format.mjs'
 
-const MoverTable = ({ title, rows, n, emptyText }) => {
+const MoverTable = ({ title, rows, n, emptyText, direction }) => {
   const shown = (rows ?? []).slice(0, n)
   return (
-    <div className="mb-4">
-      <h4 className="h6 text-uppercase text-muted">{title}</h4>
+    <div className="card border-0 shadow-sm mover-card mb-4">
+      <h4 className="mover-card-head mb-0">
+        <span className={`mover-dot ${direction}`} aria-hidden="true" />
+        {title}
+      </h4>
       {shown.length === 0 ? (
-        <p className="text-muted mb-0">{emptyText}</p>
+        <p className="mover-empty">{emptyText}</p>
       ) : (
-        <Table responsive size="sm" className="mb-0 align-middle">
+        <Table responsive className="mover-table align-middle">
           <thead>
             <tr>
               <th>Symbol</th>
@@ -22,25 +25,28 @@ const MoverTable = ({ title, rows, n, emptyText }) => {
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
-              <tr key={row.symbol}>
-                <td>
-                  <Link href={`/stock-data/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link>
-                </td>
-                <td>{row.name}</td>
-                <td className="text-end">
-                  {row.close === null || row.close === undefined
-                    ? "—"
-                    : Number(row.close).toFixed(2)}
-                </td>
-                <td
-                  className={`text-end ${Number(row.change_pct) >= 0 ? "text-success" : "text-danger"}`}
-                >
-                  {fmtPct(row.change_pct)}
-                </td>
-                <td className="text-end">{fmtVolume(row.volume)}</td>
-              </tr>
-            ))}
+            {shown.map((row) => {
+              const name = fmtName(row.name, row.symbol)
+              return (
+                <tr key={row.symbol}>
+                  <td className="mover-symbol">
+                    <Link href={`/stock-data/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link>
+                  </td>
+                  <td className="mover-name" title={name}>
+                    {name}
+                  </td>
+                  <td className="text-end mover-num">
+                    {row.close === null || row.close === undefined ? '—' : Number(row.close).toFixed(2)}
+                  </td>
+                  <td
+                    className={`text-end mover-num mover-change ${Number(row.change_pct) >= 0 ? 'text-success' : 'text-danger'}`}
+                  >
+                    {fmtPct(row.change_pct)}
+                  </td>
+                  <td className="text-end mover-num">{fmtVolume(row.volume)}</td>
+                </tr>
+              )
+            })}
           </tbody>
         </Table>
       )}
@@ -52,7 +58,7 @@ const MoversBoard = ({ payload, n, market }) => {
   const labels = SIZE_LABELS[market] ?? {}
   return (
     <>
-      {["large", "small"].map((size) => (
+      {['large', 'small'].map((size) => (
         <div key={size} className="mb-4">
           <h3 className="h5 mb-3">{labels[size]}</h3>
           <Row>
@@ -62,6 +68,7 @@ const MoversBoard = ({ payload, n, market }) => {
                 rows={payload?.lists?.[size]?.gainers}
                 n={n}
                 emptyText="No gainers today."
+                direction="up"
               />
             </Col>
             <Col lg={6}>
@@ -70,6 +77,7 @@ const MoversBoard = ({ payload, n, market }) => {
                 rows={payload?.lists?.[size]?.losers}
                 n={n}
                 emptyText="No losers today."
+                direction="down"
               />
             </Col>
           </Row>

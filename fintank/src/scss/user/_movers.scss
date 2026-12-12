@@ -1,0 +1,101 @@
+// Gainers / losers tables on the homepage movers section and /movers.
+// Each list sits in a white card on the grey section background.
+
+.mover-card {
+  border-radius: $border-radius-lg;
+  overflow: hidden;
+}
+
+.mover-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: $gray-700;
+}
+
+.mover-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+
+  &.up {
+    background: $success;
+  }
+
+  &.down {
+    background: $danger;
+  }
+}
+
+.mover-empty {
+  padding: 0.5rem 1.25rem 1.25rem;
+  margin: 0;
+  color: $gray-600;
+}
+
+.mover-table {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+
+  > :not(caption) > * > * {
+    padding: 0.6rem 0.75rem;
+    border-bottom-color: $gray-200;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 1.25rem;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 1.25rem;
+  }
+
+  thead th {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $gray-600;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover > * {
+    --bs-table-bg-state: rgba(var(--bs-primary-rgb), 0.05);
+  }
+
+  .mover-symbol a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  // Width 100% with max-width 0 lets the name column take the spare room and
+  // cut long names with an ellipsis instead of pushing the numbers off the card.
+  .mover-name {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $gray-600;
+  }
+
+  .mover-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .mover-change {
+    font-weight: 600;
+  }
+}

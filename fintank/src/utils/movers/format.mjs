@@ -59,3 +59,55 @@ export const fmtSessionLabel = (payload) => {
   if (payload.is_open && payload.as_of) return `Updated ${etTime(payload.as_of)} ET`
   return closeLabel(payload.session_date ?? payload.date)
 }
+
+// Company names arrive in capitals ("UNITED AIRLINES HOLDINGS INC"). Show them
+// in title case, keeping tickers, acronyms and roman numerals in capitals.
+const KEEP_UPPER = new Set([
+  'ADR',
+  'AG',
+  'AB',
+  'ASA',
+  'BDC',
+  'ETF',
+  'LLC',
+  'LP',
+  'NA',
+  'NV',
+  'PLC',
+  'REIT',
+  'SA',
+  'SE',
+  'SPA',
+  'UK',
+  'US',
+  'USA',
+])
+const SMALL_WORDS = new Set(['OF', 'AND', 'THE', 'DE', 'DU', 'LA', 'LE', 'DES', 'FOR', 'IN', 'ON'])
+const ROMAN = /^(II|III|IV|VI|VII|VIII|IX|XI|XII)$/
+
+const capPart = (part) => {
+  if (/^MC[A-Z]{3,}/.test(part)) return `Mc${part[2]}${part.slice(3).toLowerCase()}`
+  return part.charAt(0) + part.slice(1).toLowerCase()
+}
+
+const fmtWord = (word, index, symbol) => {
+  const bare = word.replace(/[.,]/g, '')
+  if (!/[A-Z]/.test(word)) return word
+  // Short tickers that are also the name are acronyms (APA); longer ones are words (META).
+  if ((bare === symbol && bare.length <= 3) || KEEP_UPPER.has(word) || KEEP_UPPER.has(bare)) return word
+  if (word.includes('&') || ROMAN.test(bare)) return word
+  if (bare.length === 1) return word
+  if (!/[AEIOUY]/.test(bare)) return word
+  if (index > 0 && SMALL_WORDS.has(word)) return word.toLowerCase()
+  return word.split('-').map(capPart).join('-')
+}
+
+export const fmtName = (name, symbol) => {
+  if (!name) return DASH
+  if (/[a-z]/.test(name)) return name
+  const sym = (symbol ?? '').toUpperCase()
+  return name
+    .split(/\s+/)
+    .map((w, i) => fmtWord(w, i, sym))
+    .join(' ')
+}
