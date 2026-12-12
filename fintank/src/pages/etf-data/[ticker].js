@@ -1,5 +1,5 @@
-import React from 'react';
-import { Container, Row, Col } from 'react-bootstrap';
+import React from 'react'
+import { Container, Row, Col } from 'react-bootstrap'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -9,41 +9,41 @@ import {
   Title,
   Tooltip,
   Legend,
-} from 'chart.js';
-import EtfHeader from '@componentsLegacy/StockDetail/EtfHeader';
-import PriceChart from '@componentsLegacy/StockDetail/PriceChart';
-import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts';
-import SectorNews from '@componentsLegacy/StockDetail/SectorNews';
-import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard';
-import { fetchEtfProfile, fetchPrices } from '@utils/stockApi';
+} from 'chart.js'
+import EtfHeader from '@componentsLegacy/StockDetail/EtfHeader'
+import PriceChart from '@componentsLegacy/StockDetail/PriceChart'
+import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts'
+import SectorNews from '@componentsLegacy/StockDetail/SectorNews'
+import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard'
+import { fetchEtfProfile, fetchPrices } from '@utils/stockApi'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
 
 export async function getServerSideProps({ params, res }) {
-  const ticker = params.ticker;
+  const ticker = params.ticker
 
-  let profile;
+  let profile
   try {
-    profile = await fetchEtfProfile(ticker);
+    profile = await fetchEtfProfile(ticker)
   } catch (error) {
-    if (!error.isNotFound) throw error;
+    if (!error.isNotFound) throw error
     // Mirrors stock-data/[ticker].js: 404 the status but render our own state.
     // `notFound: true` hands off to the App Router's not-found path, which
     // throws inside AppProviders and surfaces as a 500.
-    res.statusCode = 404;
-    return { props: { nav: { light: true, classes: 'shadow', color: 'white' }, unknownSymbol: ticker } };
+    res.statusCode = 404
+    return { props: { nav: { light: true, classes: 'shadow', color: 'white' }, unknownSymbol: ticker } }
   }
 
   // Prices are secondary: a fund with a profile but no price parquet should
   // still render its profile rather than fail the whole page.
-  let prices = null;
+  let prices = null
   try {
-    prices = await fetchPrices(ticker);
+    prices = await fetchPrices(ticker)
   } catch (error) {
-    console.error(`[${ticker}] price series unavailable:`, error.message);
+    console.error(`[${ticker}] price series unavailable:`, error.message)
   }
 
-  const dates = prices?.dates || [];
+  const dates = prices?.dates || []
 
   return {
     props: {
@@ -54,7 +54,7 @@ export async function getServerSideProps({ params, res }) {
       series: prices?.series || null,
       asOfDate: dates.length ? dates[dates.length - 1] : null,
     },
-  };
+  }
 }
 
 const UnknownSymbol = ({ ticker }) => (
@@ -63,14 +63,12 @@ const UnknownSymbol = ({ ticker }) => (
       <Row>
         <Col lg="6" className="mx-auto">
           <h1 className="mb-3">Fund not found</h1>
-          <p className="text-muted">
-            We don&apos;t have coverage for &ldquo;{ticker}&rdquo; yet.
-          </p>
+          <p className="text-muted">We don&apos;t have coverage for &ldquo;{ticker}&rdquo; yet.</p>
         </Col>
       </Row>
     </Container>
   </section>
-);
+)
 
 /**
  * Holdings and sector/geographic allocation are deliberately absent: no backend
@@ -126,6 +124,6 @@ const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) 
         </Row>
       </Container>
     </section>
-  );
+  )
 
-export default EtfDetail;
+export default EtfDetail
