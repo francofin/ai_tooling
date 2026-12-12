@@ -1,6 +1,6 @@
-import React from 'react';
-import Link from 'next/link';
-import { Container, Row, Col } from 'react-bootstrap';
+import React from 'react'
+import Link from 'next/link'
+import { Container, Row, Col } from 'react-bootstrap'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,28 +10,28 @@ import {
   Title,
   Tooltip,
   Legend,
-} from 'chart.js';
-import StockHeader from '@componentsLegacy/StockDetail/StockHeader';
-import PriceChart from '@componentsLegacy/StockDetail/PriceChart';
-import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts';
-import StatementsSection from '@componentsLegacy/StockDetail/StatementsSection';
-import AnalystView from '@componentsLegacy/StockDetail/AnalystView';
-import EarningsNotePanel from '@componentsLegacy/StockDetail/EarningsNotePanel';
-import BiggestDays from '@componentsLegacy/StockDetail/BiggestDays';
-import SectorNews from '@componentsLegacy/StockDetail/SectorNews';
-import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard';
-import { fetchProfile, fetchEtfProfile, fetchPrices } from '@utils/stockApi';
+} from 'chart.js'
+import StockHeader from '@componentsLegacy/StockDetail/StockHeader'
+import PriceChart from '@componentsLegacy/StockDetail/PriceChart'
+import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts'
+import StatementsSection from '@componentsLegacy/StockDetail/StatementsSection'
+import AnalystView from '@componentsLegacy/StockDetail/AnalystView'
+import EarningsNotePanel from '@componentsLegacy/StockDetail/EarningsNotePanel'
+import BiggestDays from '@componentsLegacy/StockDetail/BiggestDays'
+import SectorNews from '@componentsLegacy/StockDetail/SectorNews'
+import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard'
+import { fetchProfile, fetchEtfProfile, fetchPrices } from '@utils/stockApi'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
 
 export async function getServerSideProps({ params, res }) {
-  const ticker = params.ticker;
+  const ticker = params.ticker
 
-  let profile;
+  let profile
   try {
-    profile = await fetchProfile(ticker);
+    profile = await fetchProfile(ticker)
   } catch (error) {
-    if (!error.isNotFound) throw error;
+    if (!error.isNotFound) throw error
 
     // ETFs have no row in the long_profiles parquet /stock-profile/ reads, so
     // every fund 404s on this route even though /etf-data/ serves it fine.
@@ -40,34 +40,34 @@ export async function getServerSideProps({ params, res }) {
     // the homepage hero, plus existing bookmarks), so redirecting here fixes
     // all of them at once rather than teaching each caller which route to pick.
     try {
-      await fetchEtfProfile(ticker);
+      await fetchEtfProfile(ticker)
       return {
         redirect: {
           destination: `/etf-data/${encodeURIComponent(ticker)}`,
           permanent: false,
         },
-      };
+      }
     } catch (etfError) {
-      if (!etfError.isNotFound) throw etfError;
+      if (!etfError.isNotFound) throw etfError
     }
 
     // Signal a missing symbol with a 404 status but render our own state.
     // `notFound: true` would hand off to the App Router's not-found path,
     // which currently throws inside AppProviders and surfaces as a 500.
-    res.statusCode = 404;
-    return { props: { nav: { light: true, classes: 'shadow', color: 'white' }, unknownSymbol: ticker } };
+    res.statusCode = 404
+    return { props: { nav: { light: true, classes: 'shadow', color: 'white' }, unknownSymbol: ticker } }
   }
 
   // Prices are secondary: a symbol with a profile but no price parquet should
   // still render its profile rather than fail the whole page.
-  let prices = null;
+  let prices = null
   try {
-    prices = await fetchPrices(ticker);
+    prices = await fetchPrices(ticker)
   } catch (error) {
-    console.error(`[${ticker}] price series unavailable:`, error.message);
+    console.error(`[${ticker}] price series unavailable:`, error.message)
   }
 
-  const dates = prices?.dates || [];
+  const dates = prices?.dates || []
 
   return {
     props: {
@@ -78,7 +78,7 @@ export async function getServerSideProps({ params, res }) {
       series: prices?.series || null,
       asOfDate: dates.length ? dates[dates.length - 1] : null,
     },
-  };
+  }
 }
 
 const UnknownSymbol = ({ ticker }) => (
@@ -87,14 +87,12 @@ const UnknownSymbol = ({ ticker }) => (
       <Row>
         <Col lg="6" className="mx-auto">
           <h1 className="mb-3">Symbol not found</h1>
-          <p className="text-muted">
-            We don&apos;t have coverage for &ldquo;{ticker}&rdquo; yet.
-          </p>
+          <p className="text-muted">We don&apos;t have coverage for &ldquo;{ticker}&rdquo; yet.</p>
         </Col>
       </Row>
     </Container>
   </section>
-);
+)
 
 const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) =>
   unknownSymbol ? (
@@ -157,6 +155,6 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
         </Row>
       </Container>
     </section>
-  );
+  )
 
-export default StockDetail;
+export default StockDetail
