@@ -103,7 +103,7 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
     <section>
       <Container className="py-5">
         <Row>
-          <Col lg="10" className="mx-auto">
+          <Col>
             {/*
               Top region: header + price chart on the left, quote sidebar on the
               right. The wrapper carries the section divider the chart's own
@@ -111,7 +111,8 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
               pb-0 keeps the spacing what it was before the split.
             */}
             <div className="text-block pb-0">
-              <Row>
+              {/* gx-lg-5 keeps the profile text clear of the quote card. */}
+              <Row className="gx-lg-5">
                 <Col lg={8}>
                   <StockHeader profile={profile} asOfDate={asOfDate} />
 
