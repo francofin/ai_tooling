@@ -110,7 +110,7 @@ const SavedPortfolios = ({ holdings, settings, onLoad }) => {
                     </Button>
                     <Button
                       size="sm"
-                      variant="outline-secondary"
+                      variant="outline-dark"
                       className="me-2"
                       onClick={() => duplicate(portfolio.id)}
                     >

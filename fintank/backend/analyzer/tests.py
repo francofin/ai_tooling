@@ -1303,6 +1303,38 @@ class FundFinderTests(SimpleTestCase):
         self.assertEqual(r.status_code, 502)
         self.assertEqual(r.json(), {'detail': 'Fund data is unavailable right now.'})
 
+    def test_symbols_lists_every_searchable_symbol_with_its_name(self):
+        self.isin = pd.concat([self.isin, pd.DataFrame([
+            ('RY.TO', self.RY, 'Royal Bank', 'TSX', False),  # duplicate row
+            (None, 'X', 'No symbol', 'TSX', False),
+            ('NONAME', 'Y', None, None, False),
+        ], columns=self.isin.columns)], ignore_index=True)
+        r = self.get('', path='/api/fund-finder/symbols/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {'symbols': [
+            {'symbol': 'RY.TO', 'name': 'Royal Bank', 'exchange': 'TSX'},
+            {'symbol': 'RY', 'name': 'Royal Bank', 'exchange': 'NYSE'},
+            {'symbol': 'TD.TO', 'name': 'TD Bank', 'exchange': 'TSX'},
+            {'symbol': 'SHOP.TO', 'name': 'Shopify', 'exchange': 'TSX'},
+            {'symbol': 'TSM', 'name': 'TSMC', 'exchange': 'NYSE'},
+            {'symbol': '2330.TW', 'name': 'TSMC', 'exchange': 'TAI'},
+            {'symbol': 'NONAME', 'name': '', 'exchange': ''},
+        ]})
+
+    def test_symbols_are_cached(self):
+        self.get('', path='/api/fund-finder/symbols/')
+        self.get('', path='/api/fund-finder/symbols/')
+        self.assertEqual(self.reads.count('fund_data/isin_map.parquet'), 1)
+
+    def test_symbols_s3_error_is_502(self):
+        from django.test import Client
+        from analyzer.analyzer_utils import fund_finder
+        with patch.object(fund_finder, '_read_parquet',
+                          side_effect=fund_finder.FundsUnavailable('fund_data/isin_map.parquet')):
+            r = Client().get('/api/fund-finder/symbols/')
+        self.assertEqual(r.status_code, 502)
+        self.assertEqual(r.json(), {'detail': 'Fund data is unavailable right now.'})
+
     def test_read_parquet_wraps_s3_errors(self):
         from analyzer.analyzer_utils import fund_finder
         with patch.object(fund_finder.data_getter.fs, 'open', side_effect=OSError('boom')):

@@ -1,11 +1,13 @@
-import React, { useMemo } from "react"
-import { Row, Col } from "react-bootstrap"
-import { Bar } from "react-chartjs-2"
+import React, { useMemo } from 'react'
+import { Row, Col } from 'react-bootstrap'
+import { Bar } from 'react-chartjs-2'
+import { useRouter } from 'next/router'
 
-import SectionUnavailable from "./SectionUnavailable"
-import { useIndexRisk } from "@hooks/useIndexRisk"
-import { buildBarChart, SERIES_COLORS } from "@utils/indexDetail/chartBuilders"
-import { horizontalBarOptions } from "@utils/indexDetail/chartOptions"
+import SectionUnavailable from './SectionUnavailable'
+import { useIndexRisk } from '@hooks/useIndexRisk'
+import { buildBarChart, SERIES_COLORS } from '@utils/indexDetail/chartBuilders'
+import { horizontalBarOptions } from '@utils/indexDetail/chartOptions'
+import { clickableBarOptions } from '@utils/indexDetail/barClick.mjs'
 
 const toPercent = (records, field) => records.map((record) => (record[field] ?? 0) * 100)
 
@@ -18,6 +20,14 @@ const toPercent = (records, field) => records.map((record) => (record[field] ?? 
  */
 const RiskDecomposition = ({ slug }) => {
   const { risk, error, isLoading } = useIndexRisk(slug)
+  const router = useRouter()
+
+  // A click on a bar or its ticker opens that stock's page.
+  const barOptions = useMemo(
+    () =>
+      clickableBarOptions(horizontalBarOptions, (symbol) => router.push(`/stock-data/${encodeURIComponent(symbol)}`)),
+    [router],
+  )
 
   const charts = useMemo(() => {
     if (!risk) return null
@@ -28,14 +38,14 @@ const RiskDecomposition = ({ slug }) => {
     return {
       volatility: buildBarChart({
         labels: volatility.map((record) => record.symbol),
-        values: toPercent(volatility, "pct_contr_to_vol"),
-        label: "% of index volatility",
+        values: toPercent(volatility, 'pct_contr_to_vol'),
+        label: '% of index volatility',
         color: SERIES_COLORS.peer,
       }),
       returns: buildBarChart({
         labels: returns.map((record) => record.symbol),
-        values: toPercent(returns, "period_return"),
-        label: "Period return",
+        values: toPercent(returns, 'period_return'),
+        label: 'Period return',
         color: SERIES_COLORS.accent,
       }),
     }
@@ -45,14 +55,11 @@ const RiskDecomposition = ({ slug }) => {
   if (isLoading) return null
   if (!charts) {
     return (
-      <SectionUnavailable
-        title="Risk Decomposition"
-        message="Constituent risk data is not available for this index."
-      />
+      <SectionUnavailable title="Risk Decomposition" message="Constituent risk data is not available for this index." />
     )
   }
 
-  const window = risk.window_days ? `${risk.window_days} day` : "Trailing"
+  const window = risk.window_days ? `${risk.window_days} day` : 'Trailing'
   const count = risk.contribution_to_volatility?.length ?? 0
 
   return (
@@ -60,19 +67,19 @@ const RiskDecomposition = ({ slug }) => {
       <Col lg="6">
         <h4 className="mb-1">Contribution to Volatility: Top {count}</h4>
         <p className="text-muted text-sm">
-          Share of the index&apos;s {window} volatility attributable to each holding, as of{" "}
-          {risk.as_of?.slice(0, 10)}.
+          Share of the index&apos;s {window} volatility attributable to each holding, as of {risk.as_of?.slice(0, 10)}.
+          Click a bar to open the stock.
         </p>
-        <Bar options={horizontalBarOptions} data={charts.volatility} height={400} width={300} />
+        <Bar options={barOptions} data={charts.volatility} height={400} width={300} />
       </Col>
       <Col lg="6">
         <h4 className="mb-1">
           {window} Return: Top {risk.period_return?.length ?? 0}
         </h4>
         <p className="text-muted text-sm">
-          Best performing holdings over the same window.
+          Best performing holdings over the same window. Click a bar to open the stock.
         </p>
-        <Bar options={horizontalBarOptions} data={charts.returns} height={400} width={300} />
+        <Bar options={barOptions} data={charts.returns} height={400} width={300} />
       </Col>
     </Row>
   )

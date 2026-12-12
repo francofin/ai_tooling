@@ -105,6 +105,31 @@ def _meta():
     return meta
 
 
+def _text(value):
+    """A string column value, or "" for None/NaN."""
+    return value if isinstance(value, str) else ""
+
+
+def symbol_list():
+    """Every symbol the finder can resolve, with name and exchange, for the search box.
+
+    Read from the same isin_map as _resolve, so a suggestion is always a
+    symbol the query understands. The Stock table is not used: it is filled by
+    hand and misses newer listings.
+    """
+    hit = cache.get("funds:symbols:v2")
+    if hit is not None:
+        return hit
+    isin = _read_parquet("fund_data/isin_map.parquet")
+    rows = isin.reindex(columns=["symbol", "name", "exchange"]).dropna(subset=["symbol"]).drop_duplicates("symbol")
+    out = [
+        {"symbol": str(symbol), "name": _text(name), "exchange": _text(exchange)}
+        for symbol, name, exchange in rows.itertuples(index=False)
+    ]
+    cache.set("funds:symbols:v2", out, timeout=TTL)
+    return out
+
+
 def _holdings(company_ids):
     """{company_id: [(fund, weight, via)]}. Only per-company rows are cached; buckets are not."""
     out, missing = {}, {}

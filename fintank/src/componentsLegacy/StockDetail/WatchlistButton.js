@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { Button, Spinner } from 'react-bootstrap';
-import { useWatchlistEntry } from '@hooks/useWatchlistEntry';
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { Button, Spinner } from 'react-bootstrap'
+import { useWatchlistEntry } from '@hooks/useWatchlistEntry'
 
 // Every label the signed-in button can show. All are rendered in the same grid
 // cell and only the current one is visible, so the button is always as wide as
@@ -11,7 +11,7 @@ const LABELS = {
   add: { icon: '+', text: 'Add to Watchlist' },
   saved: { icon: '✓', text: 'On Watchlist' },
   remove: { icon: '✕', text: 'Remove from Watchlist' },
-};
+}
 
 /**
  * "+ Add to Watchlist" beside a symbol's title.
@@ -24,16 +24,16 @@ const LABELS = {
  * saved state, which read as a status badge rather than a button.
  */
 const WatchlistButton = ({ symbol }) => {
-  const { onWatchlist, signedOut, loading, saving, error, toggle } = useWatchlistEntry(symbol);
-  const [armed, setArmed] = useState(false);
+  const { onWatchlist, signedOut, loading, saving, error, toggle } = useWatchlistEntry(symbol)
+  const [armed, setArmed] = useState(false)
 
   if (loading) {
     return (
-      <Button variant="outline-secondary" size="sm" disabled>
+      <Button variant="outline-dark" size="sm" disabled>
         <Spinner animation="border" size="sm" className="me-2" />
         Watchlist
       </Button>
-    );
+    )
   }
 
   if (signedOut) {
@@ -43,15 +43,13 @@ const WatchlistButton = ({ symbol }) => {
           <span className="me-1">+</span> Add to Watchlist
         </Button>
       </Link>
-    );
+    )
   }
 
-  let current = 'add';
-  if (onWatchlist) current = armed ? 'remove' : 'saved';
-  const variant = { add: 'outline-primary', saved: 'primary', remove: 'outline-danger' }[current];
-  const actionText = onWatchlist
-    ? `Remove ${symbol} from your watchlist`
-    : `Add ${symbol} to your watchlist`;
+  let current = 'add'
+  if (onWatchlist) current = armed ? 'remove' : 'saved'
+  const variant = { add: 'outline-primary', saved: 'primary', remove: 'outline-danger' }[current]
+  const actionText = onWatchlist ? `Remove ${symbol} from your watchlist` : `Add ${symbol} to your watchlist`
 
   return (
     <div>
@@ -61,8 +59,8 @@ const WatchlistButton = ({ symbol }) => {
         onClick={() => {
           // Drop the hover state so the new status shows straight away,
           // not "Add" under a pointer that is still over the button.
-          setArmed(false);
-          toggle();
+          setArmed(false)
+          toggle()
         }}
         onMouseEnter={() => setArmed(true)}
         onMouseLeave={() => setArmed(false)}
@@ -80,7 +78,9 @@ const WatchlistButton = ({ symbol }) => {
               aria-hidden={key !== current}
               style={{ gridArea: '1 / 1', visibility: key === current ? 'visible' : 'hidden' }}
             >
-              <span className="me-1" aria-hidden="true">{icon}</span>
+              <span className="me-1" aria-hidden="true">
+                {icon}
+              </span>
               {text}
             </span>
           ))}
@@ -88,7 +88,7 @@ const WatchlistButton = ({ symbol }) => {
       </Button>
       {error && <div className="text-danger text-sm mt-1">{error}</div>}
     </div>
-  );
-};
+  )
+}
 
-export default WatchlistButton;
+export default WatchlistButton

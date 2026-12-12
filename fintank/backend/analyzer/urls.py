@@ -24,6 +24,7 @@ urlpatterns = [
     path('earnings-notes/<str:symbol>/', views.get_earnings_notes, name='earnings_notes'),
     path('earnings-notes/<str:symbol>/<str:quarter>/', views.get_earnings_note, name='earnings_note'),
     path('fund-finder/', views.get_fund_finder, name='fund_finder'),
+    path('fund-finder/symbols/', views.get_fund_symbols, name='fund_symbols'),
     path('funds-holding/<str:symbol>/', views.get_funds_holding, name='funds_holding'),
     path('stock-prices-monthly/<str:symbol>/', views.get_stock_price_data_monthly, name='stock_prices_monthly'),
     path('financial-statements/<str:symbol>/<str:universe>/<str:statement_type>/', views.get_financial_statements, name='financial_statements'),

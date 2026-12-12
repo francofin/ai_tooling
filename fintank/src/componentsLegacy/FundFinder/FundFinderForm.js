@@ -35,6 +35,7 @@ const FundFinderForm = ({ state, onListed, onInclude, onExclude, onLeveraged }) 
           max={MAX_PER_LIST}
           label="Exposure to"
           id="fund-include"
+          source="funds"
         />
       </Col>
       <Col md={6} className="mb-4">
@@ -44,6 +45,7 @@ const FundFinderForm = ({ state, onListed, onInclude, onExclude, onLeveraged }) 
           max={MAX_PER_LIST}
           label="But not"
           id="fund-exclude"
+          source="funds"
         />
       </Col>
     </Row>
