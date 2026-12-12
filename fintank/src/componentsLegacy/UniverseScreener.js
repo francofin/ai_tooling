@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Row, Col, Form, Button } from 'react-bootstrap'
+import { Row, Col, Form, Button, Modal } from 'react-bootstrap'
 
 /**
  * Client-side screener over a universe-profiles payload (/universe/<slug>).
@@ -262,6 +262,7 @@ const withAny = (entries, anyLabel) => [['', anyLabel], ...entries.map(([v, n]) 
 const UniverseScreener = ({ records, onResults, kind = 'equity' }) => {
   const cfg = KINDS[kind]
   const [filters, setFilters] = useState(DEFAULTS)
+  const [open, setOpen] = useState(false)
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }))
 
   // Option lists come from the whole universe, not the filtered set, so a
@@ -321,223 +322,276 @@ const UniverseScreener = ({ records, onResults, kind = 'equity' }) => {
     ['name', 'Name A–Z'],
   ]
   const isDefault = JSON.stringify(filters) === JSON.stringify(DEFAULTS)
+  // Sort order is a preference, not a filter, so it is left out of the count.
+  const activeCount = Object.keys(DEFAULTS).filter(
+    (key) => key !== 'sort' && JSON.stringify(filters[key]) !== JSON.stringify(DEFAULTS[key]),
+  ).length
 
+  const count = (
+    <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.85rem' }}>
+      <strong style={{ color: '#fff' }}>{results.length.toLocaleString()}</strong> of {records.length.toLocaleString()}{' '}
+      {cfg.noun}
+    </span>
+  )
+  const reset = (
+    <Button size="sm" variant="outline-light" disabled={isDefault} onClick={() => setFilters(DEFAULTS)}>
+      Reset
+    </Button>
+  )
+
+  // The page keeps a one-line bar; the filters open in a modal so the list is
+  // what you see on load. Results update behind the modal as filters change.
   return (
-    <div style={panelStyle} className="mb-4">
-      <div className="d-flex justify-content-between align-items-center mb-3">
+    <>
+      <div style={panelStyle} className="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
         <h2 className="h6 text-uppercase mb-0" style={{ color: '#fff', letterSpacing: '0.12em' }}>
           {cfg.title}
         </h2>
-        <div className="d-flex align-items-center gap-3">
-          <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.85rem' }}>
-            <strong style={{ color: '#fff' }}>{results.length.toLocaleString()}</strong> of{' '}
-            {records.length.toLocaleString()} {cfg.noun}
-          </span>
-          <Button size="sm" variant="outline-light" disabled={isDefault} onClick={() => setFilters(DEFAULTS)}>
-            Reset
+        <div className="d-flex flex-wrap align-items-center gap-3">
+          {count}
+          <Button size="sm" variant="light" onClick={() => setOpen(true)} aria-haspopup="dialog">
+            Filters{activeCount ? ` (${activeCount})` : ''}
           </Button>
+          {reset}
         </div>
       </div>
 
-      <div className="mb-3">
-        <div style={labelStyle}>Country</div>
-        <div className="d-flex flex-wrap gap-2 align-items-center" role="group" aria-label="Filter by country">
-          <button
-            type="button"
-            style={chipStyle(filters.countries.length === 0)}
-            aria-pressed={filters.countries.length === 0}
-            onClick={() => set('countries')([])}
+      <Modal
+        show={open}
+        onHide={() => setOpen(false)}
+        size="xl"
+        centered
+        scrollable
+        contentClassName="universe-screener-modal"
+        aria-labelledby="universe-screener-title"
+      >
+        <Modal.Header closeButton closeVariant="white">
+          <Modal.Title
+            id="universe-screener-title"
+            as="h2"
+            className="h6 text-uppercase mb-0"
+            style={{ color: '#fff', letterSpacing: '0.12em' }}
           >
-            All countries
-          </button>
-          {chipCountries.map(([code, count]) => {
-            const active = filters.countries.includes(code)
-            return (
+            {cfg.title}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <div className="mb-3">
+            <div style={labelStyle}>Country</div>
+            <div className="d-flex flex-wrap gap-2 align-items-center" role="group" aria-label="Filter by country">
               <button
-                key={code}
                 type="button"
-                style={chipStyle(active)}
-                aria-pressed={active}
-                onClick={() => toggleCountry(code)}
+                style={chipStyle(filters.countries.length === 0)}
+                aria-pressed={filters.countries.length === 0}
+                onClick={() => set('countries')([])}
               >
-                {countryLabel(code)} <span style={{ opacity: 0.6 }}>{count.toLocaleString()}</span>
+                All countries
               </button>
-            )
-          })}
-          {moreCountries.length > 0 && (
-            <Form.Select
-              size="sm"
-              style={{ width: 'auto' }}
-              value=""
-              aria-label="More countries"
-              onChange={(e) => e.target.value && toggleCountry(e.target.value)}
-            >
-              <option value="">More countries ({moreCountries.length})…</option>
-              {moreCountries.map(([code, count]) => (
-                <option key={code} value={code}>
-                  {countryLabel(code)} ({count.toLocaleString()})
-                </option>
-              ))}
-            </Form.Select>
-          )}
-        </div>
-      </div>
-
-      <Row className="g-3">
-        {cfg.sectors && (
-          <>
-            <Col xs={6} md={4} lg={3}>
-              <Select
-                id="screen-sector"
-                label="Sector"
-                value={filters.sector}
-                onChange={(v) => setFilters((f) => ({ ...f, sector: v, industry: '' }))}
-                options={withAny(options.sector, 'All sectors')}
-              />
-            </Col>
-            <Col xs={6} md={4} lg={3}>
-              <Select
-                id="screen-industry"
-                label="Industry"
-                value={filters.industry}
-                onChange={set('industry')}
-                options={withAny(industries, 'All industries')}
-              />
-            </Col>
-          </>
-        )}
-        {cfg.group && (
-          <Col xs={6} md={4} lg={3}>
-            <Select
-              id="screen-group"
-              label={cfg.group.label}
-              value={filters.group}
-              onChange={set('group')}
-              options={withAny(options.group, cfg.group.any)}
-            />
-          </Col>
-        )}
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-exchange"
-            label="Exchange"
-            value={filters.exchange}
-            onChange={set('exchange')}
-            options={withAny(options.exchange, 'All exchanges')}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-currency"
-            label="Currency"
-            value={filters.currency}
-            onChange={set('currency')}
-            options={withAny(options.currency, 'Any')}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-payout"
-            label={cfg.payoutLabel}
-            value={filters.payout}
-            onChange={set('payout')}
-            options={[
-              ['', 'Any'],
-              ['yes', cfg.payoutYes],
-              ['no', cfg.payoutNo],
-            ]}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select id="screen-age" label={cfg.ageLabel} value={filters.age} onChange={set('age')} options={AGE_STEPS} />
-        </Col>
-
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-size-min"
-            label={`Min ${cfg.sizeLabel}`}
-            value={currency ? filters.sizeMin : ''}
-            onChange={set('sizeMin')}
-            options={sizeSteps}
-            disabled={!currency}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-size-max"
-            label={`Max ${cfg.sizeLabel}`}
-            value={currency ? filters.sizeMax : ''}
-            onChange={set('sizeMax')}
-            options={sizeSteps}
-            disabled={!currency}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-beta-min"
-            label="Min beta"
-            value={filters.betaMin}
-            onChange={set('betaMin')}
-            options={BETA_STEPS}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-beta-max"
-            label="Max beta"
-            value={filters.betaMax}
-            onChange={set('betaMax')}
-            options={BETA_STEPS}
-          />
-        </Col>
-        <Col xs={6} md={4} lg={2}>
-          <Select
-            id="screen-volume"
-            label="Min avg volume"
-            value={filters.volumeMin}
-            onChange={set('volumeMin')}
-            options={VOLUME_STEPS}
-          />
-        </Col>
-        {cfg.employees && (
-          <Col xs={6} md={4} lg={2}>
-            <Select
-              id="screen-employees"
-              label="Min employees"
-              value={filters.employeesMin}
-              onChange={set('employeesMin')}
-              options={EMPLOYEE_STEPS}
-            />
-          </Col>
-        )}
-        <Col xs={6} md={4} lg={cfg.employees ? 3 : 2}>
-          <Select id="screen-sort" label="Sort by" value={filters.sort} onChange={set('sort')} options={sorts} />
-        </Col>
-
-        {!currency && (
-          <Col xs={12}>
-            <div style={hintStyle}>
-              {cfg.sizeLabel} is in each listing&apos;s own currency and these results mix{' '}
-              {currencies.filter((c) => c !== 'Unknown').join(', ') || 'several'}. Pick a currency (or a single country)
-              to filter by {cfg.sizeLabel.toLowerCase()}; sorting by it ranks within each currency.
+              {chipCountries.map(([code, count]) => {
+                const active = filters.countries.includes(code)
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    style={chipStyle(active)}
+                    aria-pressed={active}
+                    onClick={() => toggleCountry(code)}
+                  >
+                    {countryLabel(code)} <span style={{ opacity: 0.6 }}>{count.toLocaleString()}</span>
+                  </button>
+                )
+              })}
+              {moreCountries.length > 0 && (
+                <Form.Select
+                  size="sm"
+                  style={{ width: 'auto' }}
+                  value=""
+                  aria-label="More countries"
+                  onChange={(e) => e.target.value && toggleCountry(e.target.value)}
+                >
+                  <option value="">More countries ({moreCountries.length})…</option>
+                  {moreCountries.map(([code, count]) => (
+                    <option key={code} value={code}>
+                      {countryLabel(code)} ({count.toLocaleString()})
+                    </option>
+                  ))}
+                </Form.Select>
+              )}
             </div>
-          </Col>
-        )}
+          </div>
 
-        <Col xs={12}>
-          <Form.Group controlId="screen-name">
-            <Form.Label style={labelStyle}>Name or ticker contains</Form.Label>
-            <Form.Control
-              size="sm"
-              type="search"
-              placeholder={cfg.searchHint}
-              value={filters.name}
-              onChange={(e) => set('name')(e.target.value)}
-            />
-          </Form.Group>
-        </Col>
-      </Row>
-    </div>
+          <Row className="g-3">
+            {cfg.sectors && (
+              <>
+                <Col xs={6} md={4} lg={3}>
+                  <Select
+                    id="screen-sector"
+                    label="Sector"
+                    value={filters.sector}
+                    onChange={(v) => setFilters((f) => ({ ...f, sector: v, industry: '' }))}
+                    options={withAny(options.sector, 'All sectors')}
+                  />
+                </Col>
+                <Col xs={6} md={4} lg={3}>
+                  <Select
+                    id="screen-industry"
+                    label="Industry"
+                    value={filters.industry}
+                    onChange={set('industry')}
+                    options={withAny(industries, 'All industries')}
+                  />
+                </Col>
+              </>
+            )}
+            {cfg.group && (
+              <Col xs={6} md={4} lg={3}>
+                <Select
+                  id="screen-group"
+                  label={cfg.group.label}
+                  value={filters.group}
+                  onChange={set('group')}
+                  options={withAny(options.group, cfg.group.any)}
+                />
+              </Col>
+            )}
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-exchange"
+                label="Exchange"
+                value={filters.exchange}
+                onChange={set('exchange')}
+                options={withAny(options.exchange, 'All exchanges')}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-currency"
+                label="Currency"
+                value={filters.currency}
+                onChange={set('currency')}
+                options={withAny(options.currency, 'Any')}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-payout"
+                label={cfg.payoutLabel}
+                value={filters.payout}
+                onChange={set('payout')}
+                options={[
+                  ['', 'Any'],
+                  ['yes', cfg.payoutYes],
+                  ['no', cfg.payoutNo],
+                ]}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-age"
+                label={cfg.ageLabel}
+                value={filters.age}
+                onChange={set('age')}
+                options={AGE_STEPS}
+              />
+            </Col>
+
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-size-min"
+                label={`Min ${cfg.sizeLabel}`}
+                value={currency ? filters.sizeMin : ''}
+                onChange={set('sizeMin')}
+                options={sizeSteps}
+                disabled={!currency}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-size-max"
+                label={`Max ${cfg.sizeLabel}`}
+                value={currency ? filters.sizeMax : ''}
+                onChange={set('sizeMax')}
+                options={sizeSteps}
+                disabled={!currency}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-beta-min"
+                label="Min beta"
+                value={filters.betaMin}
+                onChange={set('betaMin')}
+                options={BETA_STEPS}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-beta-max"
+                label="Max beta"
+                value={filters.betaMax}
+                onChange={set('betaMax')}
+                options={BETA_STEPS}
+              />
+            </Col>
+            <Col xs={6} md={4} lg={2}>
+              <Select
+                id="screen-volume"
+                label="Min avg volume"
+                value={filters.volumeMin}
+                onChange={set('volumeMin')}
+                options={VOLUME_STEPS}
+              />
+            </Col>
+            {cfg.employees && (
+              <Col xs={6} md={4} lg={2}>
+                <Select
+                  id="screen-employees"
+                  label="Min employees"
+                  value={filters.employeesMin}
+                  onChange={set('employeesMin')}
+                  options={EMPLOYEE_STEPS}
+                />
+              </Col>
+            )}
+            <Col xs={6} md={4} lg={cfg.employees ? 3 : 2}>
+              <Select id="screen-sort" label="Sort by" value={filters.sort} onChange={set('sort')} options={sorts} />
+            </Col>
+
+            {!currency && (
+              <Col xs={12}>
+                <div style={hintStyle}>
+                  {cfg.sizeLabel} is in each listing&apos;s own currency and these results mix{' '}
+                  {currencies.filter((c) => c !== 'Unknown').join(', ') || 'several'}. Pick a currency (or a single
+                  country) to filter by {cfg.sizeLabel.toLowerCase()}; sorting by it ranks within each currency.
+                </div>
+              </Col>
+            )}
+
+            <Col xs={12}>
+              <Form.Group controlId="screen-name">
+                <Form.Label style={labelStyle}>Name or ticker contains</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="search"
+                  placeholder={cfg.searchHint}
+                  value={filters.name}
+                  onChange={(e) => set('name')(e.target.value)}
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+        </Modal.Body>
+        <Modal.Footer className="justify-content-between">
+          {count}
+          <div className="d-flex gap-2">
+            {reset}
+            <Button size="sm" variant="primary" onClick={() => setOpen(false)}>
+              Show {results.length.toLocaleString()} {cfg.noun}
+            </Button>
+          </div>
+        </Modal.Footer>
+      </Modal>
+    </>
   )
 }
 

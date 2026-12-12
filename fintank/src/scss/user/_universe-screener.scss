@@ -1,0 +1,14 @@
+// Filters modal of the universe screener (/universe/<slug>). Dark, like the
+// page and the bar it opens from, so the screener's light-on-dark labels and
+// country chips read the same inside it.
+
+.universe-screener-modal {
+  background: #0d0d18;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  .modal-header,
+  .modal-footer {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+}
