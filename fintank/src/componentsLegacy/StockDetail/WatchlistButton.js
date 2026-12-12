@@ -29,7 +29,7 @@ const WatchlistButton = ({ symbol }) => {
 
   if (loading) {
     return (
-      <Button variant="outline-secondary" size="sm" disabled>
+      <Button variant="outline-dark" size="sm" disabled>
         <Spinner animation="border" size="sm" className="me-2" />
         Watchlist
       </Button>
