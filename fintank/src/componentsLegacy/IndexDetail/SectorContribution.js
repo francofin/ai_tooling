@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Row, Col, ButtonGroup, Button, Table } from 'react-bootstrap'
 import { Bar } from 'react-chartjs-2'
 
@@ -51,7 +52,9 @@ const ContributorTable = ({ title, rows }) => (
       <tbody>
         {rows.map((row) => (
           <tr key={row.symbol}>
-            <td>{row.symbol}</td>
+            <td>
+              <Link href={`/stock-data/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link>
+            </td>
             <td className="text-muted">{row.sector ?? 'Unclassified'}</td>
             <td className="text-end">{format(row.weight_start_pct)}%</td>
             <td className="text-end">{signed(row.return_pct, 1)}%</td>
