@@ -452,6 +452,19 @@ def get_fund_finder(request):
 
 
 @api_view(['GET'])
+def get_fund_symbols(request):
+    """Symbols and names for the Fund Finder search box."""
+    from .analyzer_utils import fund_finder
+    try:
+        return Response({"symbols": fund_finder.symbol_list()}, status=status.HTTP_200_OK)
+    except fund_finder.FundsUnavailable as e:
+        logger.warning("fund symbols upstream failed: %s", type(e.__cause__).__name__)
+        return Response({"detail": fund_finder.UNAVAILABLE}, status=status.HTTP_502_BAD_GATEWAY)
+    except Exception as e:
+        return server_error_response(logger, "fund_symbols", e)
+
+
+@api_view(['GET'])
 def get_funds_holding(request, symbol):
     return _fund_response(request, symbol)
 

@@ -110,6 +110,9 @@ export const sectorNewsCategory = (sector) => SECTOR_NEWS_CATEGORIES[sector] || 
 export const fetchFundFinder = (query) =>
   request(`/fund-finder/?${new URLSearchParams(query).toString()}`, 'fund finder');
 
+// Every symbol the fund finder can resolve, with its name: { symbols: [{ symbol, name }] }.
+export const fetchFundSymbols = () => request('/fund-finder/symbols/', 'fund symbols');
+
 export const fetchFundsHolding = (symbol, listed) =>
   request(
     `/funds-holding/${encodeURIComponent(symbol)}/?${new URLSearchParams(listed ? { listed } : {}).toString()}`,

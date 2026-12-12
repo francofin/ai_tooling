@@ -3,6 +3,8 @@ import { Badge, Button, Form, ListGroup } from 'react-bootstrap'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useStockNames } from '@hooks/useStockNames'
+import { useFundSymbols } from '@hooks/useFundSymbols'
+import { rankSuggestions } from '@utils/tickerSearch.mjs'
 import { MAX_SYMBOLS } from '@utils/technicalSpec'
 
 const MAX_SUGGESTIONS = 8
@@ -18,6 +20,11 @@ const MAX_SUGGESTIONS = 8
  * produced different types; and it re-filtered the entire universe on every
  * keystroke with no memo and no cap. One selection path and a memo fix both.
  *
+ * `source="funds"` searches the fund finder's own symbol list instead
+ * (/fund-finder/symbols/): every symbol a fund query can resolve, including
+ * listings the hand-filled Stock table lacks. Suggestions are ranked by
+ * rankSuggestions so the company you mean comes first.
+ *
  * `onChange` is invoked with React's functional-update form (a function of
  * the previous symbols, not the next array) so the cap and dedup checks
  * always run against current state -- wire it directly to a `useState`
@@ -29,28 +36,23 @@ const TickerPicker = ({
   max = MAX_SYMBOLS,
   label = 'Compare tickers',
   id = 'ticker-search',
+  source = 'stocks',
 }) => {
   // /all-stock-names/ returns { stocks: [...] }, not a bare array -- reading
   // `data` directly would make every isArray check false and the autocomplete
   // would silently never suggest anything.
-  const { data } = useStockNames()
-  const universe = data?.stocks
+  const { data: stockNames } = useStockNames()
+  const { data: fundSymbols } = useFundSymbols(source === 'funds')
+  const universe = source === 'funds' ? fundSymbols?.symbols : stockNames?.stocks
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef(null)
   const full = symbols.length >= max
 
-  const suggestions = useMemo(() => {
-    const term = query.trim().toUpperCase()
-    if (!term || !Array.isArray(universe)) return []
-    return universe
-      .filter((item) => {
-        const symbol = (item.symbol ?? '').toUpperCase()
-        const name = (item.name ?? '').toUpperCase()
-        return !symbols.includes(symbol) && (symbol.startsWith(term) || name.includes(term))
-      })
-      .slice(0, MAX_SUGGESTIONS)
-  }, [query, universe, symbols])
+  const suggestions = useMemo(
+    () => rankSuggestions(universe, query, { exclude: symbols, limit: MAX_SUGGESTIONS }),
+    [query, universe, symbols],
+  )
 
   const add = (item) => {
     const symbol = (item?.symbol ?? '').toUpperCase()
