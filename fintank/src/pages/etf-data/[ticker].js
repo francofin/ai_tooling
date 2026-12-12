@@ -89,10 +89,11 @@ const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) 
     <section>
       <Container className="py-5">
         <Row>
-          <Col lg="10" className="mx-auto">
+          <Col>
             {/* Same header + chart / quote sidebar split as stock-data/[ticker].js. */}
             <div className="text-block pb-0">
-              <Row>
+              {/* gx-lg-5 keeps the header text clear of the quote card. */}
+              <Row className="gx-lg-5">
                 <Col lg={8}>
                   <EtfHeader profile={profile} asOfDate={asOfDate} />
 
