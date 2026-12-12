@@ -253,7 +253,7 @@ const StatementsChart = ({ symbol }) => {
           {RANGES.map(([name]) => (
             <Button
               key={name}
-              variant={range === name ? 'secondary' : 'outline-secondary'}
+              variant={range === name ? 'primary' : 'outline-primary'}
               onClick={() => setRange(name)}
             >
               {name}
