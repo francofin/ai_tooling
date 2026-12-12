@@ -1,11 +1,13 @@
 import React, { useMemo } from "react"
 import { Row, Col } from "react-bootstrap"
 import { Bar } from "react-chartjs-2"
+import { useRouter } from "next/router"
 
 import SectionUnavailable from "./SectionUnavailable"
 import { useIndexRisk } from "@hooks/useIndexRisk"
 import { buildBarChart, SERIES_COLORS } from "@utils/indexDetail/chartBuilders"
 import { horizontalBarOptions } from "@utils/indexDetail/chartOptions"
+import { clickableBarOptions } from "@utils/indexDetail/barClick.mjs"
 
 const toPercent = (records, field) => records.map((record) => (record[field] ?? 0) * 100)
 
@@ -18,6 +20,16 @@ const toPercent = (records, field) => records.map((record) => (record[field] ?? 
  */
 const RiskDecomposition = ({ slug }) => {
   const { risk, error, isLoading } = useIndexRisk(slug)
+  const router = useRouter()
+
+  // A click on a bar or its ticker opens that stock's page.
+  const barOptions = useMemo(
+    () =>
+      clickableBarOptions(horizontalBarOptions, (symbol) =>
+        router.push(`/stock-data/${encodeURIComponent(symbol)}`),
+      ),
+    [router],
+  )
 
   const charts = useMemo(() => {
     if (!risk) return null
@@ -61,18 +73,18 @@ const RiskDecomposition = ({ slug }) => {
         <h4 className="mb-1">Contribution to Volatility: Top {count}</h4>
         <p className="text-muted text-sm">
           Share of the index&apos;s {window} volatility attributable to each holding, as of{" "}
-          {risk.as_of?.slice(0, 10)}.
+          {risk.as_of?.slice(0, 10)}. Click a bar to open the stock.
         </p>
-        <Bar options={horizontalBarOptions} data={charts.volatility} height={400} width={300} />
+        <Bar options={barOptions} data={charts.volatility} height={400} width={300} />
       </Col>
       <Col lg="6">
         <h4 className="mb-1">
           {window} Return: Top {risk.period_return?.length ?? 0}
         </h4>
         <p className="text-muted text-sm">
-          Best performing holdings over the same window.
+          Best performing holdings over the same window. Click a bar to open the stock.
         </p>
-        <Bar options={horizontalBarOptions} data={charts.returns} height={400} width={300} />
+        <Bar options={barOptions} data={charts.returns} height={400} width={300} />
       </Col>
     </Row>
   )
