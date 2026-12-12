@@ -62,6 +62,9 @@ const StockPerformances = (props) => {
   const [indexLabel, setIndexLabel] = useState('Select Index')
   const [frequency, setFrequency] = useState('')
   const [frequencyLabel, setFrequencyLabel] = useState('Select Periodicity')
+  // Date and labels of the results on screen, kept apart from the dropdowns so
+  // the line still matches the charts after the user picks something else.
+  const [resultInfo, setResultInfo] = useState(null)
   const [peChart, setPeChart] = useState(false)
   const [peData, setPeData] = useState(null)
   const [peKeys, setPeKeys] = useState([]);
@@ -266,6 +269,12 @@ const StockPerformances = (props) => {
       if (index && frequency){
         periodicityData = axios.get(`${process.env.NEXT_PUBLIC_FINTANK_API_URL}/getstockquintiles/${frequency}/${index}/`)
         periodicityResults = (await periodicityData).data;
+        setResultInfo({
+          asOf: periodicityResults?.as_of ?? null,
+          count: periodicityResults?.constituent_count ?? null,
+          index: indexLabel,
+          frequency: frequencyLabel,
+        })
 
         console.log(periodicityResults);
         const peCharter = factorCharter(periodicityResults?.data?.pe?.values, periodicityResults?.data?.pe?.buckets, 'Price/Earnings', 'Stock Returns Ranked by Price to Earnings Ratio')
@@ -508,6 +517,17 @@ const StockPerformances = (props) => {
                   </div>
                 </Col>
                 <Col lg="9">
+                  {resultInfo && (
+                    <p className="text-muted text-sm mb-3">
+                      {[
+                        resultInfo.asOf ? `Data as of ${resultInfo.asOf}` : 'Data date not available',
+                        resultInfo.count ? `${resultInfo.count.toLocaleString()} stocks` : null,
+                        `${resultInfo.index}, ${resultInfo.frequency}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   <Row>
                     {peChart &&
                     <Col lg='6'>
