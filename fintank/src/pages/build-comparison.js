@@ -20,7 +20,8 @@ export async function getStaticProps() {
         classes: 'shadow',
         color: 'white',
       },
-      title: 'Chart Comparison',
+      title: 'Chart comparison',
+      description: 'Compare tickers side by side on one year of prices.',
     },
   }
 }

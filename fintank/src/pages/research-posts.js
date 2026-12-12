@@ -32,7 +32,8 @@ export async function getServerSideProps() {
         classes: 'shadow',
         color: 'white',
       },
-      title: 'Knowledge base',
+      title: 'Insights: market research',
+      description: 'Long-form Fintank research on the themes moving markets.',
       data,
     },
   }

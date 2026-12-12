@@ -19,6 +19,17 @@ import { fetchEtfProfile, fetchPrices } from '@utils/stockApi'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
 
+// Title and description: name and ticker plus what the page shows. The
+// FMP fund description stays on the page and out of the meta tags.
+const symbolSeo = (symbol, name) => {
+  const label = name ? `${name} (${symbol})` : symbol
+  return {
+    title: `${label} ETF price and chart`,
+    description: `${label}: ETF price history, moving averages, momentum and fund profile on Fintank.`,
+    canonicalPath: `/etf-data/${encodeURIComponent(symbol)}`,
+  }
+}
+
 export async function getServerSideProps({ params, res }) {
   const ticker = params.ticker
 
@@ -31,7 +42,14 @@ export async function getServerSideProps({ params, res }) {
     // `notFound: true` hands off to the App Router's not-found path, which
     // throws inside AppProviders and surfaces as a 500.
     res.statusCode = 404
-    return { props: { nav: { light: true, classes: 'shadow', color: 'white' }, unknownSymbol: ticker } }
+    return {
+      props: {
+        nav: { light: true, classes: 'shadow', color: 'white' },
+        title: 'Symbol not found',
+        noindex: true,
+        unknownSymbol: ticker,
+      },
+    }
   }
 
   // Prices are secondary: a fund with a profile but no price parquet should
@@ -49,6 +67,7 @@ export async function getServerSideProps({ params, res }) {
     props: {
       nav: { light: true, classes: 'shadow', color: 'white' },
       symbol: profile.symbol || ticker.toUpperCase(),
+      ...symbolSeo(profile.symbol || ticker.toUpperCase(), profile.name),
       profile,
       dates,
       series: prices?.series || null,

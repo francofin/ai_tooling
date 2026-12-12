@@ -31,6 +31,16 @@ import '@utils/indexDetail/chartOptions' // registers the Chart.js elements
  * stays indexable; every other section loads client-side through SWR, so a slow
  * or missing section never blocks the first paint.
  */
+// Title and description for an index dashboard. Only names what the page shows.
+const indexSeo = (slug) => {
+  const name = indexMetaData[slug].title
+  return {
+    title: `${name} performance and attribution`,
+    description: `${name} dashboard on Fintank: performance, sector attribution, top contributors and risk decomposition.`,
+    canonicalPath: `/indexes/${slug}`,
+  }
+}
+
 export async function getServerSideProps({ query, res }) {
   const { slug } = query
   const nav = { light: true, classes: 'shadow', color: 'white' }
@@ -44,18 +54,18 @@ export async function getServerSideProps({ query, res }) {
   // surfaces as a 500. Same workaround as stock-data/[ticker].js.
   if (!indexMetaData[slug]) {
     res.statusCode = 404
-    return { props: { nav, title: 'Index not found', unknownSlug: slug } }
+    return { props: { nav, title: 'Index not found', noindex: true, unknownSlug: slug } }
   }
 
   try {
     const series = await fetchIndexSeries(slug)
     return {
-      props: { nav, title: series.title, slug, series, meta: indexMetaData[slug] },
+      props: { nav, ...indexSeo(slug), slug, series, meta: indexMetaData[slug] },
     }
   } catch (error) {
     if (error?.response?.status === 404) {
       res.statusCode = 404
-      return { props: { nav, title: 'Index not found', unknownSlug: slug } }
+      return { props: { nav, title: 'Index not found', noindex: true, unknownSlug: slug } }
     }
     // Backend down or S3 unreachable: render the shell with the static copy
     // rather than failing the whole request.
@@ -63,7 +73,7 @@ export async function getServerSideProps({ query, res }) {
     return {
       props: {
         nav,
-        title: indexMetaData[slug].title,
+        ...indexSeo(slug),
         slug,
         series: null,
         meta: indexMetaData[slug],

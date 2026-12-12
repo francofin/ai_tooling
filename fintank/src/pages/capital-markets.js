@@ -30,7 +30,9 @@ const [EQUITY_TAB, ECONOMIC_TAB] = tabData.marketSearchTabs.tabs.map((tab) => ta
 export async function getStaticProps() {
   const props = {
     nav: { light: true, classes: 'shadow', color: 'white' },
-    title: 'Fintank',
+    title: 'Capital market indicators',
+    description:
+      'Charts of equity market spreads by size, style, sector and region, plus Treasury yields, curve spreads, high yield, CPI, unemployment and payrolls.',
   }
 
   try {

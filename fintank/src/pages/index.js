@@ -38,6 +38,7 @@ export async function getServerSideProps() {
       noPaddingTop: true,
       headerClasses: 'header-absolute',
       title: 'Fintank',
+      canonicalPath: '/',
       moverData,
       responseNews,
     },

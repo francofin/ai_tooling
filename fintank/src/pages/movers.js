@@ -9,7 +9,8 @@ export async function getStaticProps() {
   return {
     props: {
       nav: { light: true, classes: 'shadow', color: 'white' },
-      title: 'Biggest Movers',
+      title: 'Biggest stock movers',
+      description: 'The largest gainers and losers across US and TSX large and small caps, with past sessions.',
     },
   }
 }

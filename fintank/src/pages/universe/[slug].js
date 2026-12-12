@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faTimes, faDownload, faSearch, faAngleLeft, faAngleRight } from '@fortawesome/free-solid-svg-icons'
 import { Container, Button, ListGroup, Form, InputGroup, Row, Col, Badge, Breadcrumb } from 'react-bootstrap'
 import universe from '@data/universe.json'
+import { UNIVERSE_SEO_NAMES } from '@utils/seo.mjs'
 import { useRouter } from 'next/router'
 import StockListPagination from '@componentsLegacy/StockPagination'
 import { useStockNames } from '@hooks/useStockNames'
@@ -48,9 +49,31 @@ export async function getPostData(slug) {
   return null
 }
 
-export async function getServerSideProps({ params, query }) {
+const universeSeo = (slug) => {
+  const name = UNIVERSE_SEO_NAMES[slug]
+  // Slugs in universe.json without a screener behind them (allstocks,
+  // commodities, cryptos) stay reachable but out of search.
+  if (!name) return { title: 'Stock screener', noindex: true }
+  if (slug === 'etfs') {
+    return {
+      title: 'ETF screener',
+      description:
+        'Screen thousands of ETFs by country, size, beta, volume and more, then open any fund for its price history and momentum.',
+      canonicalPath: '/universe/etfs',
+    }
+  }
+  return {
+    title: `${name} stock screener`,
+    description: `Screen every stock in the ${name} universe by country, sector, size, beta, volume and more, then open any stock for its full profile.`,
+    canonicalPath: `/universe/${slug}`,
+  }
+}
+
+export async function getServerSideProps({ params, query, res }) {
   const postData = await getPostData(query.slug)
   let slug = params.slug
+  // Unknown slugs used to answer 200 with an empty screener (a "soft 404").
+  if (!postData) res.statusCode = 404
 
   return {
     props: {
@@ -60,7 +83,7 @@ export async function getServerSideProps({ params, query }) {
         color: 'white',
       },
       loggedUser: false,
-      title: 'Fintank Stock Screener',
+      ...(postData ? universeSeo(slug) : { title: 'Universe not found', noindex: true }),
       postData,
       slug,
     },

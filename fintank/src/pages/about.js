@@ -21,7 +21,9 @@ export async function getStaticProps() {
   return {
     props: {
       nav: { light: true, classes: 'shadow', color: 'white' },
-      title: 'About Fintank',
+      title: 'About',
+      description:
+        'Index dashboards, stock and ETF screeners, factor research, Fund Finder, earnings notes and model portfolios, built for investors in the US and Canada.',
     },
   }
 }

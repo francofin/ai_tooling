@@ -73,7 +73,9 @@ export async function getStaticProps() {
         classes: 'shadow',
         color: 'white',
       },
-      title: 'Factor Performance',
+      title: 'Factor performance',
+      description:
+        'See how stocks ranked on valuation, profitability, dividends and risk have actually performed, index by index and period by period.',
     },
   }
 }
@@ -488,7 +490,7 @@ const StockPerformances = (props) => {
         <Container className="py-6 py-lg-7 text-white overlay-content text-center">
           <Row>
             <Col xl="10" className="mx-auto">
-              <h1 className="display-3 fw-bold text-shadow">{`Fintank Factor Researh`}</h1>
+              <h1 className="display-3 fw-bold text-shadow">{`Fintank Factor Research`}</h1>
               <p className="text-lg text-shadow mt-3">{`Stock And Factor Research Performance`}</p>
             </Col>
           </Row>

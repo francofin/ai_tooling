@@ -11,7 +11,9 @@ export async function getStaticProps() {
         classes: 'shadow',
         color: 'white',
       },
-      title: 'Faq',
+      title: 'Frequently asked questions',
+      description:
+        "Where Fintank's data comes from, how current it is, and what you can do on the site. Fintank is research, not investment advice, and not a brokerage.",
     },
   }
 }

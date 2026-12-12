@@ -43,7 +43,9 @@ export async function getStaticProps() {
         classes: 'shadow',
         color: 'white',
       },
-      title: 'Market Performance',
+      title: 'Market performance',
+      description:
+        'How equity indexes, ETFs and crypto are performing, with the upcoming earnings calendar and links to each Fintank index dashboard.',
     },
   }
 }

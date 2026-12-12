@@ -13,7 +13,9 @@ export async function getStaticProps() {
   return {
     props: {
       nav: { light: true, classes: 'shadow', color: 'white' },
-      title: 'Fund Finder',
+      title: 'Fund Finder: find ETFs that hold a stock',
+      description:
+        'Find the Canadian and US ETFs that hold the stocks you want, and leave out the ones you do not, using combined look-through holdings.',
     },
   }
 }

@@ -27,7 +27,8 @@ export async function getStaticProps() {
         color: 'white',
       },
       loggedUser: true,
-      title: 'Backtest Portfolio',
+      title: 'Backtest a portfolio',
+      description: 'Build a basket, choose how it is weighted, and see how it would have behaved in a backtest.',
     },
   }
 }

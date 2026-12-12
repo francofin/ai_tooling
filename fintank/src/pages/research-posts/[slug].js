@@ -26,14 +26,23 @@ export async function getServerSideProps({ params, res }) {
   try {
     const response = await axios.get(`${API}/journals/${params.slug}/`)
     return {
-      props: { nav, title: response.data.title, article: response.data },
+      props: {
+        nav,
+        title: response.data.title,
+        description: response.data.description || null,
+        canonicalPath: `/research-posts/${encodeURIComponent(params.slug)}`,
+        ogImage: response.data.banner || response.data.image || null,
+        ogType: 'article',
+        publishedTime: response.data.created_at || null,
+        article: response.data,
+      },
     }
   } catch (error) {
     // A 404 status with our own state rather than `notFound: true`: that hands
     // off to the App Router's not-found path, which throws inside AppProviders
     // and surfaces as a 500. Same workaround as indexes/[slug].js.
     res.statusCode = error?.response?.status === 404 ? 404 : 503
-    return { props: { nav, title: 'Article not found', missingSlug: params.slug } }
+    return { props: { nav, title: 'Article not found', noindex: true, missingSlug: params.slug } }
   }
 }
 
