@@ -1,6 +1,6 @@
-import Document, { Html, Head, Main, NextScript } from "next/document"
-import footerContent from "@data/footer.json"
-import { WALLET_NOISE_FILTER_SCRIPT } from "@/lib/wallet-noise-filter"
+import Document, { Html, Head, Main, NextScript } from 'next/document'
+import footerContent from '@data/footer.json'
+import { WALLET_NOISE_FILTER_SCRIPT } from '@/lib/wallet-noise-filter'
 class MyDocument extends Document {
   static async getInitialProps(ctx) {
     const initialProps = await Document.getInitialProps(ctx)
@@ -24,10 +24,7 @@ class MyDocument extends Document {
             name="description"
             content="Financial News, Stock and Capital Makrkets Research, research individual equitites and stock universes to help you better manage your portfolio."
           />
-          <meta
-            property="og:image"
-            content="/images/homepageImages/fintank-og.png"
-          />
+          <meta property="og:image" content="/images/homepageImages/fintank-og.png" />
         </Head>
         <body>
           <Main />

@@ -1,12 +1,12 @@
-import React from "react"
-import Head from "next/head"
-import NextNProgress from "@componentsLegacy/NextNProgress"
-import Header from "./Header"
-import Footer from "./Footer"
-import { FormProvider } from "@componentsLegacy/FormContext"
-import { BookingProvider } from "@componentsLegacy/BookingContext"
-import SvgIcons from "@componentsLegacy/SvgIcons"
-import SSRProvider from "react-bootstrap/SSRProvider"
+import React from 'react'
+import Head from 'next/head'
+import NextNProgress from '@componentsLegacy/NextNProgress'
+import Header from './Header'
+import Footer from './Footer'
+import { FormProvider } from '@componentsLegacy/FormContext'
+import { BookingProvider } from '@componentsLegacy/BookingContext'
+import SvgIcons from '@componentsLegacy/SvgIcons'
+import SSRProvider from 'react-bootstrap/SSRProvider'
 const Layout = (pageProps) => {
   const headerProps = {
     nav: {
@@ -21,10 +21,7 @@ const Layout = (pageProps) => {
   }
   return (
     <SSRProvider>
-      <div
-        style={{ paddingTop: pageProps.noPaddingTop ? "0" : "100px" }}
-        className={pageProps.className}
-      >
+      <div style={{ paddingTop: pageProps.noPaddingTop ? '0' : '100px' }} className={pageProps.className}>
         <Head>
           <title>{pageProps.title} - Portfolio Manager</title>
           <link rel="icon" type="image/svg+xml" href="/content/svg/fintank-mark.svg" />

@@ -1,22 +1,22 @@
-import React from "react"
-import Link from "next/link"
-import { Container, Row, Col } from "react-bootstrap"
+import React from 'react'
+import Link from 'next/link'
+import { Container, Row, Col } from 'react-bootstrap'
 
-import IndexHeader from "@componentsLegacy/IndexDetail/IndexHeader"
-import IndexPriceChart from "@componentsLegacy/IndexDetail/IndexPriceChart"
-import IndexInternals from "@componentsLegacy/IndexDetail/IndexInternals"
-import RiskDecomposition from "@componentsLegacy/IndexDetail/RiskDecomposition"
-import SectorContribution from "@componentsLegacy/IndexDetail/SectorContribution"
-import VixComparisonChart from "@componentsLegacy/IndexDetail/VixComparisonChart"
-import PeerComparisonSection from "@componentsLegacy/IndexDetail/PeerComparisonSection"
-import MoversPanel from "@componentsLegacy/IndexDetail/MoversPanel"
-import ValuationsSection from "@componentsLegacy/IndexDetail/ValuationsSection"
+import IndexHeader from '@componentsLegacy/IndexDetail/IndexHeader'
+import IndexPriceChart from '@componentsLegacy/IndexDetail/IndexPriceChart'
+import IndexInternals from '@componentsLegacy/IndexDetail/IndexInternals'
+import RiskDecomposition from '@componentsLegacy/IndexDetail/RiskDecomposition'
+import SectorContribution from '@componentsLegacy/IndexDetail/SectorContribution'
+import VixComparisonChart from '@componentsLegacy/IndexDetail/VixComparisonChart'
+import PeerComparisonSection from '@componentsLegacy/IndexDetail/PeerComparisonSection'
+import MoversPanel from '@componentsLegacy/IndexDetail/MoversPanel'
+import ValuationsSection from '@componentsLegacy/IndexDetail/ValuationsSection'
 
-import { useIndexQuotes } from "@hooks/useIndexQuotes"
-import { fetchIndexSeries } from "@/lib/indexApi"
-import indexMetaData from "@data/index-meta.json"
+import { useIndexQuotes } from '@hooks/useIndexQuotes'
+import { fetchIndexSeries } from '@/lib/indexApi'
+import indexMetaData from '@data/index-meta.json'
 
-import "@utils/indexDetail/chartOptions" // registers the Chart.js elements
+import '@utils/indexDetail/chartOptions' // registers the Chart.js elements
 
 /**
  * Index detail page.
@@ -33,7 +33,7 @@ import "@utils/indexDetail/chartOptions" // registers the Chart.js elements
  */
 export async function getServerSideProps({ query, res }) {
   const { slug } = query
-  const nav = { light: true, classes: "shadow", color: "white" }
+  const nav = { light: true, classes: 'shadow', color: 'white' }
 
   // An unknown slug is a 404, not a 500. The old version returned undefined
   // props for anything outside its switch, and Next rejects undefined during
@@ -44,7 +44,7 @@ export async function getServerSideProps({ query, res }) {
   // surfaces as a 500. Same workaround as stock-data/[ticker].js.
   if (!indexMetaData[slug]) {
     res.statusCode = 404
-    return { props: { nav, title: "Index not found", unknownSlug: slug } }
+    return { props: { nav, title: 'Index not found', unknownSlug: slug } }
   }
 
   try {
@@ -55,7 +55,7 @@ export async function getServerSideProps({ query, res }) {
   } catch (error) {
     if (error?.response?.status === 404) {
       res.statusCode = 404
-      return { props: { nav, title: "Index not found", unknownSlug: slug } }
+      return { props: { nav, title: 'Index not found', unknownSlug: slug } }
     }
     // Backend down or S3 unreachable: render the shell with the static copy
     // rather than failing the whole request.
@@ -79,8 +79,7 @@ const UnknownIndex = ({ slug }) => (
         <Col lg="6" className="mx-auto">
           <h1 className="mb-3">Index not found</h1>
           <p className="text-muted mb-4">
-            We don&apos;t cover an index at <code>{slug}</code>. Pick one from the Market
-            Performance menu.
+            We don&apos;t cover an index at <code>{slug}</code>. Pick one from the Market Performance menu.
           </p>
           <Link href="/markets">Browse market performance</Link>
         </Col>

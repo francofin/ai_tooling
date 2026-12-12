@@ -103,11 +103,11 @@ const FundFinder = () => {
 
           {searchable && data && (
             <>
-              {data.unknown?.length > 0 && (
-                <p className="small text-muted">Not found: {data.unknown.join(', ')}</p>
-              )}
+              {data.unknown?.length > 0 && <p className="small text-muted">Not found: {data.unknown.join(', ')}</p>}
               <FundResultsTable funds={data.funds || []} picks={picks} fetched={data.fetched} />
-              {data.fetched && <p className="small text-muted mb-1">Holdings fetched {data.fetched} from fund issuers via FMP.</p>}
+              {data.fetched && (
+                <p className="small text-muted mb-1">Holdings fetched {data.fetched} from fund issuers via FMP.</p>
+              )}
               {top10Footnote(data.dropped_top10_only) && (
                 <p className="small text-muted mb-1">{top10Footnote(data.dropped_top10_only)}</p>
               )}

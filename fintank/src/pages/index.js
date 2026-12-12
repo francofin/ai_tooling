@@ -1,15 +1,15 @@
-import React from "react"
-import axios from "axios"
-import data from "../data/index.json"
-import RichSwiper from "../componentsLegacy/RichSwiper"
-import IndexReturnsSidePanel from "../componentsLegacy/Homepage/IndexReturnsSidePanel"
-import IndexChartsSection from "../componentsLegacy/Homepage/IndexChartsSection"
-import SectorPerformanceSection from "../componentsLegacy/Homepage/SectorPerformanceSection"
-import MoversSection from "../componentsLegacy/Homepage/MoversSection"
-import NewsSection from "../componentsLegacy/Homepage/NewsSection"
-import JumbotronSection from "../componentsLegacy/Homepage/JumbotronSection"
+import React from 'react'
+import axios from 'axios'
+import data from '../data/index.json'
+import RichSwiper from '../componentsLegacy/RichSwiper'
+import IndexReturnsSidePanel from '../componentsLegacy/Homepage/IndexReturnsSidePanel'
+import IndexChartsSection from '../componentsLegacy/Homepage/IndexChartsSection'
+import SectorPerformanceSection from '../componentsLegacy/Homepage/SectorPerformanceSection'
+import MoversSection from '../componentsLegacy/Homepage/MoversSection'
+import NewsSection from '../componentsLegacy/Homepage/NewsSection'
+import JumbotronSection from '../componentsLegacy/Homepage/JumbotronSection'
 // Shared with the profile rail's feed so both show the same set of articles.
-import { filterDisplayableArticles } from "../utils/newsArticles"
+import { filterDisplayableArticles } from '../utils/newsArticles'
 
 const fetcher = async (url) => {
   const res = await axios.get(url)
@@ -23,24 +23,21 @@ export async function getServerSideProps() {
     fetcher(`${base}/movers/today/?market=tsx`),
   ])
   const moverData = {
-    us: us.status === "fulfilled" ? us.value ?? null : null,
-    tsx: tsx.status === "fulfilled" ? tsx.value ?? null : null,
+    us: us.status === 'fulfilled' ? (us.value ?? null) : null,
+    tsx: tsx.status === 'fulfilled' ? (tsx.value ?? null) : null,
   }
 
   let responseNews = []
   try {
-    responseNews =
-      (await fetcher(
-        `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/get_articles/fmp`
-      )) ?? []
+    responseNews = (await fetcher(`${process.env.NEXT_PUBLIC_FINTANK_API_URL}/get_articles/fmp`)) ?? []
   } catch (_) {}
 
   return {
     props: {
-      nav: { dark: true, fixed: "false", color: "transparent" },
+      nav: { dark: true, fixed: 'false', color: 'transparent' },
       noPaddingTop: true,
-      headerClasses: "header-absolute",
-      title: "Fintank",
+      headerClasses: 'header-absolute',
+      title: 'Fintank',
       moverData,
       responseNews,
     },
@@ -52,7 +49,7 @@ const Index = ({ moverData, responseNews }) => {
 
   return (
     <React.Fragment>
-      <div style={{ position: "relative" }}>
+      <div style={{ position: 'relative' }}>
         <RichSwiper
           className="multi-slider"
           data={data.swiper}
