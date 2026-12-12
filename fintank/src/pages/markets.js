@@ -173,7 +173,8 @@ const KnowledgeBase = (props) => {
               </Col>
             ))}
           </Row>
-          <EarningsCalendarCard />
+          {/* Earnings only apply to companies, so the calendar is hidden for crypto and ETFs. */}
+          {universeData === "equity" && <EarningsCalendarCard />}
         </Container>
       </section>
     </React.Fragment>
