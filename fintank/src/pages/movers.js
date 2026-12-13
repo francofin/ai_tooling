@@ -19,13 +19,16 @@ const first = (v) => (Array.isArray(v) ? v[0] : v)
 
 const Movers = () => {
   const router = useRouter()
-  const ready = router.isReady
-  const date = ready ? first(router.query.date) || null : null
-  const market = (ready && first(router.query.market)) || 'us'
   // Read in the browser after mount: this page is built ahead of time, and a
   // date computed during render would freeze the build date into max= below.
   const [today, setToday] = useState(null)
   useEffect(() => setToday(new Date().toLocaleDateString('en-CA')), [])
+  // On a page built ahead of time the router is not ready on the server but can
+  // be ready on the browser's first render; waiting for mount keeps both renders
+  // identical so hydration does not fail.
+  const ready = router.isReady && today !== null
+  const date = ready ? first(router.query.date) || null : null
+  const market = (ready && first(router.query.market)) || 'us'
 
   // The hook gets a null market until the URL is readable, so nothing is fetched early.
   const { data: payload, error, isLoading } = useMoversDay(date, ready ? market : null)
