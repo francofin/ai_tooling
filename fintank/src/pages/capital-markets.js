@@ -17,6 +17,7 @@ import tabData from '@data/searchTabs.json'
 
 import '@utils/capitalMarkets/chartOptions' // registers the Chart.js components
 
+const RANDOM_STOCK_EXCHANGES = ['NASDAQ', 'NYSE', 'TSX']
 const [EQUITY_TAB, ECONOMIC_TAB] = tabData.marketSearchTabs.tabs.map((tab) => tab.title)
 
 /**
@@ -82,7 +83,11 @@ const CapitalMarketIndicators = ({ economic, equityMarkets, lastUpdated }) => {
   // /index-performance/ answers {data: [...quotes]}; the slider needs the list.
   const indexQuotes = Array.isArray(indexData.data?.data) ? indexData.data.data : []
 
-  const searchableStocks = stockNames?.stocks?.filter((stock) => stock.universe === 'sp500' || stock.universe === 'tsx')
+  // Common shares on the main US and Canadian exchanges. This used to filter on
+  // a `universe` field the list has never carried, so the button stayed disabled.
+  const searchableStocks = stockNames?.stocks?.filter(
+    (stock) => !stock.is_etf && RANDOM_STOCK_EXCHANGES.includes(stock.exchange_short_name),
+  )
 
   const randomTickerSearch = () => {
     if (!searchableStocks?.length) return
