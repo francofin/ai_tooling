@@ -9,6 +9,12 @@ import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { faFacebook, faInstagram, faPinterest, faTwitter, faVimeo } from '@fortawesome/free-brands-svg-icons'
 
 const Footer = () => {
+  // Set in the browser: many pages are built ahead of time, so a year read
+  // during render would freeze the build year into their HTML, and from
+  // 1 January it would no longer match the browser's render (a hydration error).
+  const [year, setYear] = React.useState(null)
+  React.useEffect(() => setYear(new Date().getFullYear()), [])
+
   return (
     <footer className="position-relative z-index-10 d-print-none">
       <div className="py-5 bg-gray-200 text-muted">
@@ -102,7 +108,7 @@ const Footer = () => {
         <Container>
           <Row className="align-items-center">
             <Col md="6" className="text-center text-md-start">
-              <p className="text-sm mb-md-0">© {new Date().getFullYear()}, The Fintank. All rights reserved.</p>
+              <p className="text-sm mb-md-0">© {year ? `${year}, ` : ''}The Fintank. All rights reserved.</p>
             </Col>
           </Row>
         </Container>

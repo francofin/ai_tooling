@@ -95,6 +95,14 @@ const UserSecurity = () => {
     setDeviceLabel([ua.slice(13, 28).trim(), brand].filter(Boolean).join(' '))
   }, [])
 
+  // The current-session time, read after mount: rendered on the server it
+  // never matched the browser's clock, so hydration failed on this page.
+  const [sessionTime, setSessionTime] = React.useState('')
+  React.useEffect(() => {
+    const now = new Date()
+    setSessionTime(`${adjustTimeStamp(now)} ${now.toLocaleTimeString()}`)
+  }, [])
+
   const logOutHandler = async () => {
     dispatch({
       type: 'LOGGED_IN_USER',
@@ -231,9 +239,7 @@ const UserSecurity = () => {
                   <Badge bg="secondary-light" text="secondary" className="text-uppercase">
                     Current Session
                   </Badge>
-                  <p className="text-sm text-muted">
-                    {adjustTimeStamp(new Date())} {new Date().toLocaleTimeString()}
-                  </p>
+                  <p className="text-sm text-muted">{sessionTime}</p>
                   <Button variant="text" className="text-primary ps-0" type="submit" onClick={logOutHandler}>
                     Log out
                   </Button>
