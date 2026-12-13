@@ -10,6 +10,7 @@ import NewsSection from '../componentsLegacy/Homepage/NewsSection'
 import JumbotronSection from '../componentsLegacy/Homepage/JumbotronSection'
 // Shared with the profile rail's feed so both show the same set of articles.
 import { filterDisplayableArticles } from '../utils/newsArticles'
+import { organizationJsonLd, websiteJsonLd } from '@utils/seo.mjs'
 
 const fetcher = async (url) => {
   const res = await axios.get(url)
@@ -39,6 +40,7 @@ export async function getServerSideProps() {
       headerClasses: 'header-absolute',
       title: 'Fintank',
       canonicalPath: '/',
+      jsonLd: [organizationJsonLd(), websiteJsonLd()],
       moverData,
       responseNews,
     },

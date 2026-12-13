@@ -1,15 +1,20 @@
 // Run: node --test src/utils/seo.test.mjs
-import { describe, it } from 'node:test'
+import test, { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
   DEFAULT_TITLE,
   SITE_URL,
   absoluteUrl,
+  articleJsonLd,
+  breadcrumbJsonLd,
   clampDescription,
   isNoindexRoute,
+  organizationJsonLd,
   pageTitle,
+  serializeJsonLd,
   stripQuery,
+  websiteJsonLd,
 } from './seo.mjs'
 
 describe('pageTitle', () => {
@@ -76,4 +81,40 @@ describe('isNoindexRoute', () => {
       assert.equal(isNoindexRoute(route), false, route)
     }
   })
+})
+
+test('organization and website point at the canonical origin', () => {
+  assert.equal(organizationJsonLd().url, `${SITE_URL}/`)
+  assert.equal(organizationJsonLd().logo, `${SITE_URL}/apple-touch-icon.png`)
+  assert.equal(websiteJsonLd()['@type'], 'WebSite')
+})
+
+test('breadcrumbs are numbered from 1 with absolute URLs', () => {
+  const b = breadcrumbJsonLd([
+    { name: 'Home', path: '/' },
+    { name: 'Insights', path: '/research-posts' },
+  ])
+  assert.deepEqual(
+    b.itemListElement.map((i) => [i.position, i.item]),
+    [
+      [1, `${SITE_URL}/`],
+      [2, `${SITE_URL}/research-posts`],
+    ],
+  )
+})
+
+test('article leaves out what the post does not have', () => {
+  const a = articleJsonLd({ title: 'T', path: '/research-posts/t' })
+  assert.equal(a.headline, 'T')
+  assert.equal(a.mainEntityOfPage, `${SITE_URL}/research-posts/t`)
+  for (const k of ['image', 'datePublished', 'dateModified', 'description']) assert.equal(k in a, false, k)
+  const b = articleJsonLd({ title: 'T', path: '/x', image: 'https://cdn.example/i.jpg', published: '2026-12-07' })
+  assert.deepEqual(b.image, ['https://cdn.example/i.jpg'])
+  assert.equal(b.datePublished, '2026-12-07')
+})
+
+test('JSON-LD cannot close its script tag', () => {
+  const out = serializeJsonLd({ headline: '</script><script>alert(1)</script>' })
+  assert.equal(out.includes('</script'), false)
+  assert.deepEqual(JSON.parse(out), { headline: '</script><script>alert(1)</script>' })
 })

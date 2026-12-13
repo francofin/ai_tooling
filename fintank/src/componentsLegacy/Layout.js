@@ -32,6 +32,7 @@ const Layout = (pageProps) => {
           ogType={pageProps.ogType}
           publishedTime={pageProps.publishedTime}
           noindex={pageProps.noindex}
+          jsonLd={pageProps.jsonLd}
         />
         <NextNProgress color="#4E66F8" options={{ showSpinner: false }} />
         {!pageProps.hideHeader && <Header {...headerProps} />}
