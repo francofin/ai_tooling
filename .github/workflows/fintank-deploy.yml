@@ -82,6 +82,8 @@ jobs:
         run: node --test fintank/src/utils/capitalMarkets/spreadNarrative.test.mjs
       - name: Fund finder query test
         run: node --test fintank/src/utils/fundFinder/query.test.mjs
+      - name: SEO helpers test
+        run: node --test fintank/src/utils/seo.test.mjs
 
   build:
     needs: test

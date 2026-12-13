@@ -1,12 +1,13 @@
-import React from "react"
-import Head from "next/head"
-import NextNProgress from "@componentsLegacy/NextNProgress"
-import Header from "./Header"
-import Footer from "./Footer"
-import { FormProvider } from "@componentsLegacy/FormContext"
-import { BookingProvider } from "@componentsLegacy/BookingContext"
-import SvgIcons from "@componentsLegacy/SvgIcons"
-import SSRProvider from "react-bootstrap/SSRProvider"
+import React from 'react'
+import NextNProgress from '@componentsLegacy/NextNProgress'
+import Header from './Header'
+import Footer from './Footer'
+import { FormProvider } from '@componentsLegacy/FormContext'
+import { BookingProvider } from '@componentsLegacy/BookingContext'
+import SvgIcons from '@componentsLegacy/SvgIcons'
+import SSRProvider from 'react-bootstrap/SSRProvider'
+import Seo from '@componentsLegacy/Seo'
+
 const Layout = (pageProps) => {
   const headerProps = {
     nav: {
@@ -21,17 +22,17 @@ const Layout = (pageProps) => {
   }
   return (
     <SSRProvider>
-      <div
-        style={{ paddingTop: pageProps.noPaddingTop ? "0" : "100px" }}
-        className={pageProps.className}
-      >
-        <Head>
-          <title>{pageProps.title} - Portfolio Manager</title>
-          <link rel="icon" type="image/svg+xml" href="/content/svg/fintank-mark.svg" />
-          <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-          <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-          <meta charset="UTF-8" />
-        </Head>
+      <div style={{ paddingTop: pageProps.noPaddingTop ? '0' : '100px' }} className={pageProps.className}>
+        {/* Icons live in _document.js; Next adds charset and viewport itself. */}
+        <Seo
+          title={pageProps.title}
+          description={pageProps.description}
+          canonicalPath={pageProps.canonicalPath}
+          ogImage={pageProps.ogImage}
+          ogType={pageProps.ogType}
+          publishedTime={pageProps.publishedTime}
+          noindex={pageProps.noindex}
+        />
         <NextNProgress color="#4E66F8" options={{ showSpinner: false }} />
         {!pageProps.hideHeader && <Header {...headerProps} />}
         {pageProps.listingForm || pageProps.bookingForm ? (

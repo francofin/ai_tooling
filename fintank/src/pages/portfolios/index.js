@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import axios from 'axios'
 import cookie from 'cookie'
-import Head from 'next/head'
 import { Alert, Col, Container, Row } from 'react-bootstrap'
 
 import CurrencyToggle from '@componentsLegacy/Portfolios/CurrencyToggle'
@@ -20,6 +19,14 @@ const SUMMARY = {
   ],
 }
 const TITLE = 'Fintank model portfolios'
+// Search and link-preview tags (componentsLegacy/Seo.js via Layout). The
+// disclaimer travels with every description that names the portfolios.
+const SEO = {
+  title: 'Model portfolios',
+  description:
+    'Fintank model portfolios: results, holdings and the decisions behind them. Research and commentary, not investment advice.',
+  canonicalPath: '/portfolios',
+}
 
 export async function getServerSideProps({ req }) {
   const { access } = cookie.parse(req.headers.cookie || '')
@@ -31,20 +38,16 @@ export async function getServerSideProps({ req }) {
     })
   } catch (error) {
     console.error('portfolios: fetch failed', error.message)
-    return { props: { nav: NAV, title: TITLE, unavailable: true } }
+    return { props: { nav: NAV, ...SEO, unavailable: true } }
   }
-  if (response.status !== 200) return { props: { nav: NAV, title: TITLE, unavailable: true } }
-  return { props: { nav: NAV, title: TITLE, portfolios: response.data?.portfolios || [] } }
+  if (response.status !== 200) return { props: { nav: NAV, ...SEO, unavailable: true } }
+  return { props: { nav: NAV, ...SEO, portfolios: response.data?.portfolios || [] } }
 }
 
 const PortfolioList = ({ portfolios, unavailable }) => {
   const [currency, setCurrency] = useState('CAD')
   return (
     <>
-      <Head>
-        <title>Fintank model portfolios | Fintank</title>
-        <meta name="description" content="Fintank model portfolios: results, holdings and the decisions behind them." />
-      </Head>
       <PortfolioHero name={TITLE} tagline="Results, holdings and the decisions behind them." />
       <section className="py-5 bg-gray-100">
         <Container>

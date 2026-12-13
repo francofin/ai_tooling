@@ -1,11 +1,11 @@
-import React from "react"
-import axios from "axios"
-import Link from "next/link"
+import React from 'react'
+import axios from 'axios'
+import Link from 'next/link'
 
-import { Container, Row, Col } from "react-bootstrap"
-import Image from "@componentsLegacy/CustomImage"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faClock } from "@fortawesome/free-regular-svg-icons"
+import { Container, Row, Col } from 'react-bootstrap'
+import Image from '@componentsLegacy/CustomImage'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faClock } from '@fortawesome/free-regular-svg-icons'
 
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 
@@ -21,19 +21,28 @@ const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
  * became reachable.
  */
 export async function getServerSideProps({ params, res }) {
-  const nav = { light: true, classes: "shadow", color: "white" }
+  const nav = { light: true, classes: 'shadow', color: 'white' }
 
   try {
     const response = await axios.get(`${API}/journals/${params.slug}/`)
     return {
-      props: { nav, title: response.data.title, article: response.data },
+      props: {
+        nav,
+        title: response.data.title,
+        description: response.data.description || null,
+        canonicalPath: `/research-posts/${encodeURIComponent(params.slug)}`,
+        ogImage: response.data.banner || response.data.image || null,
+        ogType: 'article',
+        publishedTime: response.data.created_at || null,
+        article: response.data,
+      },
     }
   } catch (error) {
     // A 404 status with our own state rather than `notFound: true`: that hands
     // off to the App Router's not-found path, which throws inside AppProviders
     // and surfaces as a 500. Same workaround as indexes/[slug].js.
     res.statusCode = error?.response?.status === 404 ? 404 : 503
-    return { props: { nav, title: "Article not found", missingSlug: params.slug } }
+    return { props: { nav, title: 'Article not found', noindex: true, missingSlug: params.slug } }
   }
 }
 
@@ -42,9 +51,9 @@ const formatDate = (value) => {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return null
   return parsed.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
   })
 }
 
@@ -101,11 +110,7 @@ const ResearchPost = ({ article, missingSlug }) => {
           <Row>
             <Col lg="10" xl="8" className="mx-auto">
               <p className="py-3 mb-4 text-muted text-center fw-light">
-                {article.category && (
-                  <span className="text-uppercase letter-spacing-2 me-3">
-                    {article.category}
-                  </span>
-                )}
+                {article.category && <span className="text-uppercase letter-spacing-2 me-3">{article.category}</span>}
                 {published && (
                   <>
                     <FontAwesomeIcon icon={faClock} className="me-2" />
@@ -114,9 +119,7 @@ const ResearchPost = ({ article, missingSlug }) => {
                 )}
               </p>
 
-              {article.description && (
-                <p className="lead mb-5 text-center">{article.description}</p>
-              )}
+              {article.description && <p className="lead mb-5 text-center">{article.description}</p>}
             </Col>
           </Row>
 
@@ -129,10 +132,7 @@ const ResearchPost = ({ article, missingSlug }) => {
                 pipeline ever inlines third-party text, sanitise it in the
                 backend renderer before it reaches here.
               */}
-              <div
-                className="text-content"
-                dangerouslySetInnerHTML={{ __html: article.html }}
-              />
+              <div className="text-content" dangerouslySetInnerHTML={{ __html: article.html }} />
             </Col>
           </Row>
         </Container>

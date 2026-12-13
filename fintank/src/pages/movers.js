@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { Alert, Button, ButtonGroup, Container, Spinner } from 'react-bootstrap'
 import MoversBoard from '@componentsLegacy/Movers/MoversBoard'
@@ -9,7 +9,8 @@ export async function getStaticProps() {
   return {
     props: {
       nav: { light: true, classes: 'shadow', color: 'white' },
-      title: 'Biggest Movers',
+      title: 'Biggest stock movers',
+      description: 'The largest gainers and losers across US and TSX large and small caps, with past sessions.',
     },
   }
 }
@@ -18,10 +19,16 @@ const first = (v) => (Array.isArray(v) ? v[0] : v)
 
 const Movers = () => {
   const router = useRouter()
-  const ready = router.isReady
+  // Read in the browser after mount: this page is built ahead of time, and a
+  // date computed during render would freeze the build date into max= below.
+  const [today, setToday] = useState(null)
+  useEffect(() => setToday(new Date().toLocaleDateString('en-CA')), [])
+  // On a page built ahead of time the router is not ready on the server but can
+  // be ready on the browser's first render; waiting for mount keeps both renders
+  // identical so hydration does not fail.
+  const ready = router.isReady && today !== null
   const date = ready ? first(router.query.date) || null : null
   const market = (ready && first(router.query.market)) || 'us'
-  const today = new Date().toLocaleDateString('en-CA')
 
   // The hook gets a null market until the URL is readable, so nothing is fetched early.
   const { data: payload, error, isLoading } = useMoversDay(date, ready ? market : null)
@@ -68,7 +75,7 @@ const Movers = () => {
               type="date"
               className="form-control"
               aria-label="Date"
-              max={today}
+              max={today || undefined}
               value={date || payload?.date || ''}
               onChange={(e) => e.target.value && go({ date: e.target.value })}
             />

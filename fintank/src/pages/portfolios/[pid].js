@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import axios from 'axios'
 import cookie from 'cookie'
-import Head from 'next/head'
 import ErrorPage from 'next/error'
 import { Alert, Badge, Container } from 'react-bootstrap'
 
@@ -52,13 +51,23 @@ export async function getServerSideProps({ params, req, res }) {
   // App Router's not-found path, which throws inside AppProviders and surfaces as a 500.
   if (response.status === 404) {
     res.statusCode = 404
-    return { props: { nav: NAV, title: 'Not found', notFound404: true } }
+    return { props: { nav: NAV, title: 'Portfolio not found', noindex: true, notFound404: true } }
   }
   if (response.status !== 200) {
     return { props: { nav: NAV, title: 'Portfolio', unavailable: true } }
   }
   const data = trimPageData(response.data)
-  return { props: { data, nav: NAV, title: data.entry?.name || 'Portfolio' } }
+  const tagline = data.files?.['summary.json']?.tagline || ''
+  return {
+    props: {
+      data,
+      nav: NAV,
+      title: data.entry?.name || 'Portfolio',
+      // The disclaimer travels with every description that names a portfolio.
+      description: `${tagline ? `${tagline}. ` : ''}Results, holdings and the decisions behind this Fintank model portfolio. Research and commentary, not investment advice.`,
+      canonicalPath: `/portfolios/${encodeURIComponent(params.pid)}`,
+    },
+  }
 }
 
 const PortfolioPage = ({ data, notFound404, unavailable }) => {
@@ -114,14 +123,9 @@ const Portfolio = ({ data }) => {
     [`last 12 months${tag(labels.lastYear)} (${currency})`, formatPct(figures.lastYear)],
   ]
   const tagline = summary?.tagline || ''
-  const description = `${tagline ? `${tagline}. ` : ''}A Fintank model portfolio: results, holdings and the decisions behind them.`
 
   return (
     <>
-      <Head>
-        <title>{`${entry.name} | Fintank`}</title>
-        <meta name="description" content={description} />
-      </Head>
       <PortfolioHero name={entry.name} tagline={tagline} figures={heroFigureRows} />
       <section className="py-5 bg-gray-100">
         <Container>
