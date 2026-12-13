@@ -86,6 +86,8 @@ jobs:
         run: node --test fintank/src/utils/seo.test.mjs
       - name: Sitemap and robots test
         run: node --test fintank/src/utils/sitemap.test.mjs
+      - name: Home news cards test
+        run: node --test fintank/src/utils/newsCards.test.mjs
 
   build:
     needs: test
