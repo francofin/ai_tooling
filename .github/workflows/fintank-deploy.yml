@@ -84,6 +84,8 @@ jobs:
         run: node --test fintank/src/utils/fundFinder/query.test.mjs
       - name: SEO helpers test
         run: node --test fintank/src/utils/seo.test.mjs
+      - name: Sitemap and robots test
+        run: node --test fintank/src/utils/sitemap.test.mjs
 
   build:
     needs: test

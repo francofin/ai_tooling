@@ -7,6 +7,8 @@ import Image from '@componentsLegacy/CustomImage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faClock } from '@fortawesome/free-regular-svg-icons'
 
+import { articleJsonLd, breadcrumbJsonLd } from '@utils/seo.mjs'
+
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 
 /**
@@ -25,15 +27,30 @@ export async function getServerSideProps({ params, res }) {
 
   try {
     const response = await axios.get(`${API}/journals/${params.slug}/`)
+    const path = `/research-posts/${encodeURIComponent(params.slug)}`
     return {
       props: {
         nav,
         title: response.data.title,
         description: response.data.description || null,
-        canonicalPath: `/research-posts/${encodeURIComponent(params.slug)}`,
+        canonicalPath: path,
         ogImage: response.data.banner || response.data.image || null,
         ogType: 'article',
         publishedTime: response.data.created_at || null,
+        jsonLd: [
+          articleJsonLd({
+            title: response.data.title,
+            description: response.data.description,
+            path,
+            image: response.data.banner || response.data.image,
+            published: response.data.created_at,
+          }),
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Insights', path: '/research-posts' },
+            { name: response.data.title, path },
+          ]),
+        ],
         article: response.data,
       },
     }

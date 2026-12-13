@@ -80,3 +80,60 @@ export const UNIVERSE_SEO_NAMES = {
   msci_sm: 'MSCI EAFE Small Cap',
   etfs: 'ETF',
 }
+
+// ---------------------------------------------------------------------------
+// Structured data (JSON-LD). Only facts the page itself shows: names, URLs,
+// dates and images. No ratings, prices or figures.
+
+export const SITE_LOGO = '/apple-touch-icon.png' // 180x180, square
+
+export const organizationJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: absoluteUrl(SITE_LOGO),
+})
+
+export const websiteJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  description: DEFAULT_DESCRIPTION,
+})
+
+// items: [{ name, path }], first to last; the last is the current page.
+export const breadcrumbJsonLd = (items) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((item, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: item.name,
+    item: absoluteUrl(item.path),
+  })),
+})
+
+// A research post. Published by Fintank itself, so author and publisher are
+// the organisation; dates and image are left out when the article lacks them.
+export const articleJsonLd = ({ title, description, path, image, published, modified }) => {
+  const org = { '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/` }
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: String(title || '').slice(0, 110),
+    mainEntityOfPage: absoluteUrl(path),
+    author: org,
+    publisher: { ...org, logo: { '@type': 'ImageObject', url: absoluteUrl(SITE_LOGO) } },
+  }
+  if (description) data.description = clampDescription(description)
+  if (image) data.image = [absoluteUrl(image)]
+  if (published) data.datePublished = published
+  if (modified) data.dateModified = modified
+  return data
+}
+
+// JSON for a <script type="application/ld+json">: "<" is escaped so text in
+// the data can never close the script tag.
+export const serializeJsonLd = (data) => JSON.stringify(data).replace(/</g, '\\u003c')

@@ -18,6 +18,7 @@ import LockedCard from '@componentsLegacy/PortfolioPublic/LockedCard'
 import PortfolioHero from '@componentsLegacy/PortfolioPublic/PortfolioHero'
 import PublicHoldings from '@componentsLegacy/PortfolioPublic/PublicHoldings'
 import RecentTrades from '@componentsLegacy/PortfolioPublic/RecentTrades'
+import { breadcrumbJsonLd } from '@utils/seo.mjs'
 import RollingCharts from '@componentsLegacy/PortfolioPublic/RollingCharts'
 import Section from '@componentsLegacy/PortfolioPublic/Section'
 import {
@@ -58,14 +59,21 @@ export async function getServerSideProps({ params, req, res }) {
   }
   const data = trimPageData(response.data)
   const tagline = data.files?.['summary.json']?.tagline || ''
+  const name = data.entry?.name || 'Portfolio'
+  const path = `/portfolios/${encodeURIComponent(params.pid)}`
   return {
     props: {
       data,
       nav: NAV,
-      title: data.entry?.name || 'Portfolio',
+      title: name,
       // The disclaimer travels with every description that names a portfolio.
       description: `${tagline ? `${tagline}. ` : ''}Results, holdings and the decisions behind this Fintank model portfolio. Research and commentary, not investment advice.`,
-      canonicalPath: `/portfolios/${encodeURIComponent(params.pid)}`,
+      canonicalPath: path,
+      jsonLd: breadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Model portfolios', path: '/portfolios' },
+        { name, path },
+      ]),
     },
   }
 }

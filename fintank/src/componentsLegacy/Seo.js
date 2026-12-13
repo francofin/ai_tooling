@@ -10,6 +10,7 @@ import {
   clampDescription,
   isNoindexRoute,
   pageTitle,
+  serializeJsonLd,
   stripQuery,
 } from '@utils/seo.mjs'
 
@@ -23,8 +24,20 @@ import {
  *
  * canonicalPath: a path like "/stock-data/AAPL"; defaults to the current URL
  * without its query string. Pass null to leave the canonical out.
+ *
+ * jsonLd: one structured-data object or an array of them (see the builders in
+ * utils/seo.mjs). Left out on noindex pages.
  */
-const Seo = ({ title, description, canonicalPath, ogImage, ogType = 'website', publishedTime, noindex = false }) => {
+const Seo = ({
+  title,
+  description,
+  canonicalPath,
+  ogImage,
+  ogType = 'website',
+  publishedTime,
+  noindex = false,
+  jsonLd,
+}) => {
   const router = useRouter()
   const fullTitle = pageTitle(title)
   const desc = clampDescription(description || DEFAULT_DESCRIPTION)
@@ -32,6 +45,7 @@ const Seo = ({ title, description, canonicalPath, ogImage, ogType = 'website', p
   const path = canonicalPath === undefined ? stripQuery(router?.asPath) : canonicalPath
   const url = path ? absoluteUrl(path) : null
   const image = absoluteUrl(ogImage || DEFAULT_OG_IMAGE)
+  const structured = robotsOff || !jsonLd ? [] : [].concat(jsonLd)
 
   return (
     <Head>
@@ -54,6 +68,13 @@ const Seo = ({ title, description, canonicalPath, ogImage, ogType = 'website', p
       <meta key="twitter:title" name="twitter:title" content={fullTitle} />
       <meta key="twitter:description" name="twitter:description" content={desc} />
       <meta key="twitter:image" name="twitter:image" content={image} />
+      {structured.map((data, i) => (
+        <script
+          key={`jsonld-${i}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
+        />
+      ))}
     </Head>
   )
 }

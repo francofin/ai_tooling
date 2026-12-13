@@ -25,11 +25,13 @@ from .auth_views import (
     ThrottledTokenVerifyView,
     limit_form_login,
 )
+from .crawl import robots_txt
 from .health import healthz
 
 
 urlpatterns = [
     path("healthz/", healthz, name="healthz"),
+    path("robots.txt", robots_txt, name="robots_txt"),
     path('admin/login/', limit_form_login(admin.site.login)),
     path('admin/', admin.site.urls),
     path("api/", include("users.urls", namespace="users")),

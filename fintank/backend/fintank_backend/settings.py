@@ -114,6 +114,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # X-Robots-Tag: noindex on everything this host serves; see crawl.py.
+    'fintank_backend.crawl.NoIndexMiddleware',
 ]
 
 ROOT_URLCONF = 'fintank_backend.urls'
