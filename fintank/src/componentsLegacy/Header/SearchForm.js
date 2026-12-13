@@ -5,6 +5,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSearch, faTimes } from '@fortawesome/free-solid-svg-icons'
 import { useRouter } from 'next/router'
 import { tickerHref } from '@utils/stockApi'
+import { rankSuggestions } from '@utils/tickerSearch.mjs'
+
+const SUGGESTION_LIMIT = 20
 export default function SearchForm({ id, className, childClassname }) {
   const [searchFocus, setSearchFocus] = useState(false)
   const [activeSuggestion, setActiveSuggestion] = useState(0)
@@ -44,12 +47,11 @@ export default function SearchForm({ id, className, childClassname }) {
   const onSearchChange = (e) => {
     const userInput = e.target.value
 
-    // Filter our suggestions that don't contain the user's input
-    const suggestionFilter = allStocks?.filter(
-      (suggestion) =>
-        suggestion['symbol'].toLowerCase().indexOf(userInput.toLowerCase()) > -1 ||
-        suggestion['name'].toLowerCase().indexOf(userInput.toLowerCase()) > -1,
-    )
+    // Ranked like the comparison picker: the exact ticker first, then main
+    // US/Canadian listings, then prefix and name matches. Enter takes the first
+    // row, so plain list order (by symbol: ASPY before SPY) sent people to the
+    // wrong page.
+    const suggestionFilter = rankSuggestions(allStocks, userInput, { limit: SUGGESTION_LIMIT })
 
     // Reset the highlight on every keystroke: the list is rebuilt here, so a
     // carried-over index can point past the end of the new, shorter list and
