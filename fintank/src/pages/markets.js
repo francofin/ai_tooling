@@ -84,10 +84,12 @@ const KnowledgeBase = (props) => {
               className: 'ps-0 justify-content-center',
             }}
           >
-            <Link href="/" passHref>
-              <Breadcrumb.Item className="me-2">Home</Breadcrumb.Item>
-            </Link>
-            <Breadcrumb.Item active>{props.title}</Breadcrumb.Item>
+            {/* linkAs, not <Link> around the item: that nests <a> in <a>, which the
+                browser rewrites and React then fails to hydrate. */}
+            <Breadcrumb.Item linkAs={Link} href="/" className="me-2">
+              Home
+            </Breadcrumb.Item>
+            <Breadcrumb.Item active>Market Performance</Breadcrumb.Item>
           </Breadcrumb>
 
           <h1 className="hero-heading">{universeDataLabel}</h1>

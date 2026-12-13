@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Button, ButtonGroup, Container, Row, Spinner } from 'react-bootstrap'
 import Select from 'react-select'
 import dynamic from 'next/dynamic'
@@ -12,6 +12,11 @@ const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
 const MoversSection = ({ moverData, data }) => {
   const [market, setMarket] = useState('us')
+  // The heat map is browser-only (ApexCharts). A `typeof window` check in render
+  // gives the server and the browser's first render different trees, which
+  // breaks hydration; a mounted flag keeps the first render identical.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const payload = moverData?.[market] ?? null
   const [indexHeatMapValue, setIndexHeatMapValue] = useState(constituentIndexMaps[0].value)
   const [indexHeatMapLabel, setIndexHeatMapLabel] = useState(constituentIndexMaps[0].label)
@@ -56,6 +61,7 @@ const MoversSection = ({ moverData, data }) => {
           <label className="form-label me-2">Select Index For Heat Map Performance</label>
           <Select
             id="heatmap-index"
+            instanceId="heatmap-index"
             options={constituentIndexMaps}
             value={indexHeatMapValue}
             placeholder={indexHeatMapLabel}
@@ -79,7 +85,7 @@ const MoversSection = ({ moverData, data }) => {
           )}
         </div>
         <Row>
-          {typeof window !== 'undefined' &&
+          {mounted &&
             (heatMapLoading ? (
               <div
                 style={{

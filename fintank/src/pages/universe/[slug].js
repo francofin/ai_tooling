@@ -266,9 +266,11 @@ const Universe = (props) => {
       />
       <Container style={{ position: 'relative', zIndex: 1 }}>
         <Breadcrumb listProps={{ className: 'ps-0 justify-content-center' }} style={{ filter: 'brightness(1.4)' }}>
-          <Link href="/" passHref>
-            <Breadcrumb.Item>Home</Breadcrumb.Item>
-          </Link>
+          {/* linkAs, not <Link> around the item: that nests <a> in <a>, which the
+              browser rewrites and React then fails to hydrate. */}
+          <Breadcrumb.Item linkAs={Link} href="/">
+            Home
+          </Breadcrumb.Item>
           <Breadcrumb.Item active>Host view</Breadcrumb.Item>
         </Breadcrumb>
         <div className="d-flex justify-content-between align-items-end mb-5">
@@ -319,6 +321,7 @@ const Universe = (props) => {
               </label>
               <Select
                 id="sector"
+                instanceId="sector"
                 options={sector.sectors}
                 value={sectorHookFilter}
                 placeholder={sectorHookFilter}

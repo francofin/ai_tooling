@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { Alert, Button, ButtonGroup, Container, Spinner } from 'react-bootstrap'
 import MoversBoard from '@componentsLegacy/Movers/MoversBoard'
@@ -22,7 +22,10 @@ const Movers = () => {
   const ready = router.isReady
   const date = ready ? first(router.query.date) || null : null
   const market = (ready && first(router.query.market)) || 'us'
-  const today = new Date().toLocaleDateString('en-CA')
+  // Read in the browser after mount: this page is built ahead of time, and a
+  // date computed during render would freeze the build date into max= below.
+  const [today, setToday] = useState(null)
+  useEffect(() => setToday(new Date().toLocaleDateString('en-CA')), [])
 
   // The hook gets a null market until the URL is readable, so nothing is fetched early.
   const { data: payload, error, isLoading } = useMoversDay(date, ready ? market : null)
@@ -69,7 +72,7 @@ const Movers = () => {
               type="date"
               className="form-control"
               aria-label="Date"
-              max={today}
+              max={today || undefined}
               value={date || payload?.date || ''}
               onChange={(e) => e.target.value && go({ date: e.target.value })}
             />

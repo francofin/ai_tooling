@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Card, Nav, Table, Button } from 'react-bootstrap'
 import { useEarningsCalendar } from '@hooks/useEarningsCalendar'
@@ -27,13 +27,17 @@ const dayLabel = (iso) =>
   })
 
 const EarningsCalendarCard = () => {
-  const [week, setWeek] = useState(() => mondayOf(new Date()))
+  // The current week is read in the browser after mount. /markets is built
+  // ahead of time, so computing it during render would freeze the build's week
+  // into the HTML and then mismatch the browser's first render.
+  const [week, setWeek] = useState(null)
+  useEffect(() => setWeek(mondayOf(new Date())), [])
   const [region, setRegion] = useState('ca')
   const [day, setDay] = useState(null) // null = today if in this week, else Monday
   const { data, error, isLoading } = useEarningsCalendar(week)
 
-  // Provider or API failure hides the card.
-  if (error) return null
+  // Provider or API failure hides the card; nothing renders before the week is known.
+  if (error || !week) return null
 
   const days = weekDays(week)
   const activeDay = day && days.includes(day) ? day : defaultDay(days, isoDay(new Date()))
