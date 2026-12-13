@@ -52,6 +52,9 @@ export async function getServerSideProps() {
 const Index = ({ moverData, newsCards }) => {
   return (
     <React.Fragment>
+      {/* The page's main heading for search engines and screen readers; the
+          rotating hero carries the visible headings. */}
+      <h1 className="visually-hidden">Stock and market research for US and Canadian investors</h1>
       <div style={{ position: 'relative' }}>
         <RichSwiper
           className="multi-slider"
