@@ -2,7 +2,16 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { Card, Nav, Table, Button } from 'react-bootstrap'
 import { useEarningsCalendar } from '@hooks/useEarningsCalendar'
-import { EMPTY, addDays, defaultDay, fmtEps, isoDay, mondayOf, noteLinkLabel, weekDays } from '@utils/earningsFormat.mjs'
+import {
+  EMPTY,
+  addDays,
+  defaultDay,
+  fmtEps,
+  isoDay,
+  mondayOf,
+  noteLinkLabel,
+  weekDays,
+} from '@utils/earningsFormat.mjs'
 
 const REGIONS = [
   ['ca', 'Canada'],
@@ -10,7 +19,12 @@ const REGIONS = [
 ]
 
 const dayLabel = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-CA', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 
 const EarningsCalendarCard = () => {
   const [week, setWeek] = useState(() => mondayOf(new Date()))
@@ -94,7 +108,9 @@ const EarningsCalendarCard = () => {
                     <td className="text-end">{fmtEps(r.eps_actual)}</td>
                     <td className="text-end text-nowrap">
                       {r.note_quarter && (
-                        <Link href={`/stock-data/${encodeURIComponent(r.symbol)}?note=${encodeURIComponent(r.note_quarter)}`}>
+                        <Link
+                          href={`/stock-data/${encodeURIComponent(r.symbol)}?note=${encodeURIComponent(r.note_quarter)}`}
+                        >
                           {noteLinkLabel(r.note_quarter)} →
                         </Link>
                       )}
