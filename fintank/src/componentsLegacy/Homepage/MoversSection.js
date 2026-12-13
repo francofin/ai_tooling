@@ -1,17 +1,17 @@
-import React, { useState } from "react"
-import { Button, ButtonGroup, Container, Row, Spinner } from "react-bootstrap"
-import Select from "react-select"
-import dynamic from "next/dynamic"
-import Link from "next/link"
-import MoversBoard from "../Movers/MoversBoard"
-import { fmtSessionLabel, MARKETS, NO_REASON_COPY } from "../../utils/movers/format.mjs"
-import { useIndexHeatMaps } from "../../hooks/useIndexHeatMap"
-import { constituentIndexMaps } from "../../utils/IndexMappings"
+import React, { useState } from 'react'
+import { Button, ButtonGroup, Container, Row, Spinner } from 'react-bootstrap'
+import Select from 'react-select'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
+import MoversBoard from '../Movers/MoversBoard'
+import { fmtSessionLabel, MARKETS, NO_REASON_COPY } from '../../utils/movers/format.mjs'
+import { useIndexHeatMaps } from '../../hooks/useIndexHeatMap'
+import { constituentIndexMaps } from '../../utils/IndexMappings'
 
-const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false })
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
 const MoversSection = ({ moverData, data }) => {
-  const [market, setMarket] = useState("us")
+  const [market, setMarket] = useState('us')
   const payload = moverData?.[market] ?? null
   const [indexHeatMapValue, setIndexHeatMapValue] = useState(constituentIndexMaps[0].value)
   const [indexHeatMapLabel, setIndexHeatMapLabel] = useState(constituentIndexMaps[0].label)
@@ -34,14 +34,14 @@ const MoversSection = ({ moverData, data }) => {
             {MARKETS.map((m) => (
               <Button
                 key={m.value}
-                variant={market === m.value ? "primary" : "outline-primary"}
+                variant={market === m.value ? 'primary' : 'outline-primary'}
                 onClick={() => setMarket(m.value)}
               >
                 {m.label}
               </Button>
             ))}
           </ButtonGroup>
-          <span className="text-muted">{payload ? fmtSessionLabel(payload) : ""}</span>
+          <span className="text-muted">{payload ? fmtSessionLabel(payload) : ''}</span>
           <Link href="/movers">See past days &rarr;</Link>
         </div>
         {payload ? (
@@ -71,17 +71,16 @@ const MoversSection = ({ moverData, data }) => {
           <p className="h2">{indexHeatMapLabel} Constituent Stock Performance</p>
           {heatMapDisclosure && !heatMapLoading && (
             <p className="text-muted small mb-0">
-              Showing the {heatMapDisclosure.perSide.toLocaleString()} strongest and{" "}
-              {heatMapDisclosure.perSide.toLocaleString()} weakest movers of{" "}
-              {heatMapDisclosure.total.toLocaleString()} constituents.{" "}
-              {heatMapDisclosure.omitted.toLocaleString()} names between those extremes
-              are not drawn. Hover any tile for its full quote.
+              Showing the {heatMapDisclosure.perSide.toLocaleString()} strongest and{' '}
+              {heatMapDisclosure.perSide.toLocaleString()} weakest movers of {heatMapDisclosure.total.toLocaleString()}{' '}
+              constituents. {heatMapDisclosure.omitted.toLocaleString()} names between those extremes are not drawn.
+              Hover any tile for its full quote.
             </p>
           )}
         </div>
         <Row>
-          {typeof window !== "undefined" && (
-            heatMapLoading ? (
+          {typeof window !== 'undefined' &&
+            (heatMapLoading ? (
               <div
                 style={{
                   height: 750,
@@ -97,12 +96,7 @@ const MoversSection = ({ moverData, data }) => {
                 </Spinner>
               </div>
             ) : heatMapOptions ? (
-              <ReactApexChart
-                options={heatMapOptions}
-                series={heatMapSeries}
-                type="treemap"
-                height={750}
-              />
+              <ReactApexChart options={heatMapOptions} series={heatMapSeries} type="treemap" height={750} />
             ) : (
               <div
                 style={{
@@ -113,8 +107,7 @@ const MoversSection = ({ moverData, data }) => {
                 }}
                 className="placeholder-glow"
               />
-            )
-          )}
+            ))}
         </Row>
       </Container>
     </section>
