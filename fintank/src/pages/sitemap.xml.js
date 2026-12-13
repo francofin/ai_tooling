@@ -7,10 +7,12 @@ const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 
 // One list from the API; a failure leaves that section out rather than
 // failing the whole sitemap. A 503 from either endpoint still carries an
-// empty list, which the caller treats the same way.
+// empty list, which the caller treats the same way. The timeout is generous:
+// an uncached portfolio list reads S3 and can take several seconds, and
+// crawlers wait for a sitemap.
 const fetchList = async (path, key) => {
   try {
-    const response = await axios.get(`${API}${path}`, { timeout: 5000 })
+    const response = await axios.get(`${API}${path}`, { timeout: 15000 })
     return Array.isArray(response.data?.[key]) ? response.data[key] : []
   } catch (error) {
     console.error(`sitemap.xml: could not load ${path}`, error.message)
