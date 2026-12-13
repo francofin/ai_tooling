@@ -88,6 +88,8 @@ jobs:
         run: node --test fintank/src/utils/sitemap.test.mjs
       - name: Home news cards test
         run: node --test fintank/src/utils/newsCards.test.mjs
+      - name: Price series test
+        run: node --test fintank/src/utils/priceSeries.test.mjs
 
   build:
     needs: test
