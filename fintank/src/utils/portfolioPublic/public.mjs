@@ -262,12 +262,30 @@ export const cardLabels = (entry) => ({
  * The page's props from the API response: holdings_history.json is never read and trades.json is cut
  * to the rows the page shows, so the server-rendered page data stays small. Absent files stay absent
  * (a free response has no trades.json, which keeps its locked card).
+ *
+ * The daily series files (performance, benchmarks, attribution) are about 1.7 MB as sent by the API;
+ * their numbers are rounded to 5 significant figures, finer than any chart or percentage the page
+ * shows, which takes them to about 1.2 MB.
  */
 export const RECENT_TRADES = 30
+export const ROUNDED_FILES = ['performance.json', 'benchmarks.json', 'attribution.json']
+export const SIGNIFICANT_FIGURES = 5
+export const roundDeep = (value, figures = SIGNIFICANT_FIGURES) => {
+  if (typeof value === 'number')
+    return Number.isFinite(value) && !Number.isInteger(value) ? Number(value.toPrecision(figures)) : value
+  if (Array.isArray(value)) return value.map((v) => roundDeep(v, figures))
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, roundDeep(v, figures)]))
+  }
+  return value
+}
 export const trimPageData = (data) => {
   if (!data?.files) return data
   const files = { ...data.files }
   delete files['holdings_history.json']
+  for (const name of ROUNDED_FILES) {
+    if (files[name]) files[name] = roundDeep(files[name])
+  }
   const trades = files['trades.json']
   if (trades?.rows) {
     files['trades.json'] = {
