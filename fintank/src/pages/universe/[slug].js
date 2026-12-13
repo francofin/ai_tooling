@@ -12,6 +12,7 @@ import StockListPagination from '@componentsLegacy/StockPagination'
 import { useStockNames } from '@hooks/useStockNames'
 import { useUniverseProfiles } from '@hooks/useUniverseProfiles'
 import { tickerHref } from '@utils/stockApi'
+import { rankSuggestions } from '@utils/tickerSearch.mjs'
 import UniverseScreener from '@componentsLegacy/UniverseScreener'
 
 // Slugs served by /universe-profiles/ (UNIVERSE_PROFILE_SLUGS in the backend).
@@ -143,12 +144,9 @@ const Universe = (props) => {
     // const { suggestions  = allStocks;
     const userInput = e.target.value
 
-    // Filter our suggestions that don't contain the user's input
-    const suggestionFilter = allStocks?.filter(
-      (suggestion) =>
-        suggestion['symbol'].toLowerCase().indexOf(userInput.toLowerCase()) > -1 ||
-        suggestion['name'].toLowerCase().indexOf(userInput.toLowerCase()) > -1,
-    )
+    // Ranked like the header search: the exact ticker first, since Enter takes
+    // the first row.
+    const suggestionFilter = rankSuggestions(allStocks, userInput, { limit: 20 })
 
     // Reset the highlight on every keystroke: the list is rebuilt, so an old
     // index could point past the end of the new, shorter list.

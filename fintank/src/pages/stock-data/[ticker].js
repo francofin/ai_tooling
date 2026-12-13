@@ -21,6 +21,7 @@ import BiggestDays from '@componentsLegacy/StockDetail/BiggestDays'
 import SectorNews from '@componentsLegacy/StockDetail/SectorNews'
 import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard'
 import { fetchProfile, fetchEtfProfile, fetchPrices } from '@utils/stockApi'
+import { slimSeries } from '@utils/priceSeries.mjs'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
 
@@ -94,7 +95,8 @@ export async function getServerSideProps({ params, res }) {
       ...symbolSeo(profile.symbol || ticker.toUpperCase(), profile.name),
       profile,
       dates,
-      series: prices?.series || null,
+      // Chart columns only, rounded: the full series was ~1.7 MB of page data.
+      series: slimSeries(prices?.series),
       asOfDate: dates.length ? dates[dates.length - 1] : null,
     },
   }

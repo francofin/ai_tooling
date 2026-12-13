@@ -1,10 +1,13 @@
-import React, { useState } from "react"
-import { Form, Button, ListGroup, OverlayTrigger  } from "react-bootstrap"
-import { useStockNames } from "@hooks/useStockNames"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faSearch, faTimes } from "@fortawesome/free-solid-svg-icons"
-import { useRouter } from "next/router"
-import { tickerHref } from "@utils/stockApi"
+import React, { useState } from 'react'
+import { Form, Button, ListGroup, OverlayTrigger } from 'react-bootstrap'
+import { useStockNames } from '@hooks/useStockNames'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faSearch, faTimes } from '@fortawesome/free-solid-svg-icons'
+import { useRouter } from 'next/router'
+import { tickerHref } from '@utils/stockApi'
+import { rankSuggestions } from '@utils/tickerSearch.mjs'
+
+const SUGGESTION_LIMIT = 20
 export default function SearchForm({ id, className, childClassname }) {
   const [searchFocus, setSearchFocus] = useState(false)
   const [activeSuggestion, setActiveSuggestion] = useState(0)
@@ -13,9 +16,9 @@ export default function SearchForm({ id, className, childClassname }) {
   const [ticker, setTicker] = useState('')
   const [searchTicker, setSearchTicker] = useState('')
   const onFocus = () => setSearchFocus(!searchFocus)
-  const router = useRouter();
+  const router = useRouter()
 
-  const {data:stockNames} = useStockNames();
+  const { data: stockNames } = useStockNames()
   const allStocks = stockNames?.stocks
 
   // Navigate to whatever is actually in the box. `searchTicker` is only set by
@@ -31,28 +34,24 @@ export default function SearchForm({ id, className, childClassname }) {
     // would bounce through a redirect. all-stock-names carries is_etf, so the
     // lookup is local; a ticker that matches nothing still goes to /stock-data/,
     // which resolves or 404s on its own.
-    const match = allStocks?.find(
-      (s) => s['symbol'].toLowerCase() === target.toLowerCase()
-    )
+    const match = allStocks?.find((s) => s['symbol'].toLowerCase() === target.toLowerCase())
     router.push(tickerHref(target, match?.is_etf))
   }
 
   const returnQuery = (e) => {
-    e.preventDefault();
+    e.preventDefault()
 
     goToTicker(searchTicker || ticker)
   }
 
-
   const onSearchChange = (e) => {
-    const userInput = e.target.value;
+    const userInput = e.target.value
 
-    // Filter our suggestions that don't contain the user's input
-    const suggestionFilter = allStocks?.filter(
-      suggestion =>
-        (suggestion['symbol'].toLowerCase().indexOf(userInput.toLowerCase()) > -1) || (suggestion['name'].toLowerCase().indexOf(userInput.toLowerCase()) > -1)
-    );
-
+    // Ranked like the comparison picker: the exact ticker first, then main
+    // US/Canadian listings, then prefix and name matches. Enter takes the first
+    // row, so plain list order (by symbol: ASPY before SPY) sent people to the
+    // wrong page.
+    const suggestionFilter = rankSuggestions(allStocks, userInput, { limit: SUGGESTION_LIMIT })
 
     // Reset the highlight on every keystroke: the list is rebuilt here, so a
     // carried-over index can point past the end of the new, shorter list and
@@ -61,8 +60,7 @@ export default function SearchForm({ id, className, childClassname }) {
     setFilteredSuggestions(suggestionFilter)
     setShowSuggestions(true)
     setTicker(userInput)
-  };
-
+  }
 
   // Bound to the input, not to the suggestion list -- the list is a div that
   // never takes focus, so none of these keys reached this handler before.
@@ -81,58 +79,55 @@ export default function SearchForm({ id, className, childClassname }) {
     // User pressed the up arrow
     else if (e.keyCode === 38) {
       if (activeSuggestion === 0) {
-        return;
+        return
       }
 
-      setActiveSuggestion(activeSuggestion - 1);
+      setActiveSuggestion(activeSuggestion - 1)
     }
     // User pressed the down arrow
     else if (e.keyCode === 40) {
       if (activeSuggestion >= suggestions.length - 1) {
-        return;
+        return
       }
 
-      setActiveSuggestion(activeSuggestion + 1);
+      setActiveSuggestion(activeSuggestion + 1)
     }
-  };
+  }
 
   // Picking a suggestion has to navigate. It used to only fill the input and
   // close the list, so a click looked like it did nothing at all.
   const onSuggestionClick = (item) => {
-
     setSearchTicker(item)
     setTicker(item)
     goToTicker(item)
-
-  };
-
-  const renderSuggestedList = () => {
-    return(
-    // zIndex: page sections that set their own stacking context (e.g. the
-    // universe page's `position: relative; zIndex: 1` container) otherwise
-    // paint over the list, so clicks land on the page and only Enter works.
-    <ListGroup variant="flush" className="d-inline-block" style={{position:'absolute', zIndex:1050}}>
-      {filteredSuggestions?.map((suggestion, i) => {
-        return(
-          <ListGroup.Item
-            key={i}
-            as="li"
-            action
-            active={i === activeSuggestion}
-            style={{cursor:'pointer'}}
-            // onMouseDown fires before the input's onBlur, so the selection
-            // cannot be torn down before the click lands.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onSuggestionClick(suggestion['symbol'])}
-          >
-                {suggestion['symbol']} - {suggestion['name']} - {suggestion['exchange']}
-            </ListGroup.Item>
-        )
-      })}
-    </ListGroup>
-    )
   }
 
+  const renderSuggestedList = () => {
+    return (
+      // zIndex: page sections that set their own stacking context (e.g. the
+      // universe page's `position: relative; zIndex: 1` container) otherwise
+      // paint over the list, so clicks land on the page and only Enter works.
+      <ListGroup variant="flush" className="d-inline-block" style={{ position: 'absolute', zIndex: 1050 }}>
+        {filteredSuggestions?.map((suggestion, i) => {
+          return (
+            <ListGroup.Item
+              key={i}
+              as="li"
+              action
+              active={i === activeSuggestion}
+              style={{ cursor: 'pointer' }}
+              // onMouseDown fires before the input's onBlur, so the selection
+              // cannot be torn down before the click lands.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onSuggestionClick(suggestion['symbol'])}
+            >
+              {suggestion['symbol']} - {suggestion['name']} - {suggestion['exchange']}
+            </ListGroup.Item>
+          )
+        })}
+      </ListGroup>
+    )
+  }
 
   const resetTicker = () => {
     // e.preventDefault()
@@ -142,46 +137,38 @@ export default function SearchForm({ id, className, childClassname }) {
     setShowSuggestions(false)
   }
 
-
   return (
     <>
-    <Form id={id} className={className} onSubmit={returnQuery}>
-      <div
-        className={`input-label-absolute input-label-absolute-left input-reset ${
-          childClassname ? childClassname : ""
-        } ${searchFocus ? "focus" : ""}`}
-      >
-        <label htmlFor={id + "_search"} className="label-absolute">
-          <FontAwesomeIcon icon={faSearch} />
-          <span className="sr-only">What are you looking for?</span>
-        </label>
-        <Form.Control
-          id={id + "_search"}
-          placeholder="Search Ticker"
-          aria-label="Search"
-          size="sm"
-          value={ticker}
-          className="border-0 shadow-0 bg-gray-200"
-          autoComplete="off"
-          onFocus={onFocus}
-          onChange ={(e) => onSearchChange(e)}
-          onKeyDown={(e) => onKeySuggestDown(e)}
-          onBlur={() => setTimeout(() => onFocus(), 333)}
-          
-        />
-        
-        <Button variant="reset" size="sm" type="reset" onClick={resetTicker}>
-          <FontAwesomeIcon icon={faTimes} />
-        </Button>
-      </div>
-    </Form>
-    {(showSuggestions && filteredSuggestions?.length < 40) ?
-      <div>
-        {renderSuggestedList()}
-      </div>:
-      ""
-      }
-    
+      <Form id={id} className={className} onSubmit={returnQuery}>
+        <div
+          className={`input-label-absolute input-label-absolute-left input-reset ${
+            childClassname ? childClassname : ''
+          } ${searchFocus ? 'focus' : ''}`}
+        >
+          <label htmlFor={id + '_search'} className="label-absolute">
+            <FontAwesomeIcon icon={faSearch} />
+            <span className="sr-only">What are you looking for?</span>
+          </label>
+          <Form.Control
+            id={id + '_search'}
+            placeholder="Search Ticker"
+            aria-label="Search"
+            size="sm"
+            value={ticker}
+            className="border-0 shadow-0 bg-gray-200"
+            autoComplete="off"
+            onFocus={onFocus}
+            onChange={(e) => onSearchChange(e)}
+            onKeyDown={(e) => onKeySuggestDown(e)}
+            onBlur={() => setTimeout(() => onFocus(), 333)}
+          />
+
+          <Button variant="reset" size="sm" type="reset" onClick={resetTicker}>
+            <FontAwesomeIcon icon={faTimes} />
+          </Button>
+        </div>
+      </Form>
+      {showSuggestions && filteredSuggestions?.length < 40 ? <div>{renderSuggestedList()}</div> : ''}
     </>
   )
 }

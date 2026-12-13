@@ -15,7 +15,6 @@ from .market_hours import is_market_open_now, get_effective_market_date
 from utils.IndexFileMappers import IndexFileMappers
 from utils.StockCalculations import GetData
 from stockuploader.models import Stock
-from analyzer.serializers import StockSerializer
 from utils.fmp_stable import batch_quotes, index_history, split_symbols
 
 logger = logging.getLogger(__name__)
@@ -37,7 +36,14 @@ exchanges = {'nas':{'index_name':'NASDAQ'},
 home_index_cache = "home:index_performance:v1"
 home_etf_cache = "home:etf_performance:v1"
 home_crypto_cache = "home:crypto_performance:v1"
-stock_name_cache = "stock:names:v1"
+# v2: the slim payload below. Bumped so a cached v1 blob (every Stock field,
+# ~14 MB) is never served after deploy.
+stock_name_cache = "stock:names:v2"
+
+# The only fields the site reads from this list (header search, ticker pickers,
+# the random-ticker buttons): the full rows, mostly company descriptions, made
+# every page download ~14 MB.
+STOCK_NAME_FIELDS = ("symbol", "name", "exchange", "exchange_short_name", "is_etf")
 economic_data_cache = "home:economic_data:v1"
 
 UNIVERSE_PROFILE_SLUGS = [
@@ -58,11 +64,8 @@ UNIVERSE_PROFILES_CACHE_KEY = "home:universe_profiles:{universe}:v3"
 
 
 def get_all_stock_names():
-    stocks = Stock.objects.all()
-    serializer = StockSerializer(stocks, many=True)
-
     context = {
-        'stocks':serializer.data
+        'stocks': list(Stock.objects.order_by("symbol").values(*STOCK_NAME_FIELDS))
     }
 
     compressed = gzip.compress(json.dumps(context).encode("utf-8"))

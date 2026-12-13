@@ -34,7 +34,8 @@ home_index_cache = "home:index_performance:v1"
 @api_view(['GET'])
 def get_all_stock_names_available(request):
     # Replace with new models just for stock names, not linked to user. 
-    data = cache.get("stock:names:v1")
+    from .analyzer_utils.CorePerformanceTools import stock_name_cache
+    data = cache.get(stock_name_cache)
 
     if data:
         payload = json.loads(gzip.decompress(data))
@@ -44,8 +45,10 @@ def get_all_stock_names_available(request):
     from .analyzer_utils.CorePerformanceTools import get_all_stock_names
     data = get_all_stock_names()
 
+    # Answer with what was just built (and cached). This used to call the view
+    # again with the DRF request, which DRF rejects, so a cold cache was a 500.
     if data:
-        return get_all_stock_names_available(request)
+        return Response(data, status=status.HTTP_200_OK)
 
     return Response(
         {"detail": "Data temporarily unavailable"},

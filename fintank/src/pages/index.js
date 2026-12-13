@@ -10,6 +10,7 @@ import NewsSection from '../componentsLegacy/Homepage/NewsSection'
 import JumbotronSection from '../componentsLegacy/Homepage/JumbotronSection'
 // Shared with the profile rail's feed so both show the same set of articles.
 import { filterDisplayableArticles } from '../utils/newsArticles'
+import { toNewsCards } from '@utils/newsCards.mjs'
 import { organizationJsonLd, websiteJsonLd } from '@utils/seo.mjs'
 
 const fetcher = async (url) => {
@@ -42,14 +43,13 @@ export async function getServerSideProps() {
       canonicalPath: '/',
       jsonLd: [organizationJsonLd(), websiteJsonLd()],
       moverData,
-      responseNews,
+      // Filtered and cut to the 64 cards shown: the full feed was ~780 KB.
+      newsCards: toNewsCards(filterDisplayableArticles(responseNews)),
     },
   }
 }
 
-const Index = ({ moverData, responseNews }) => {
-  const filteredArticles = filterDisplayableArticles(responseNews)
-
+const Index = ({ moverData, newsCards }) => {
   return (
     <React.Fragment>
       <div style={{ position: 'relative' }}>
@@ -72,7 +72,7 @@ const Index = ({ moverData, responseNews }) => {
       <IndexChartsSection />
       <SectorPerformanceSection />
       <MoversSection moverData={moverData} data={data} />
-      <NewsSection articles={filteredArticles} data={data} />
+      <NewsSection articles={newsCards} data={data} />
       <JumbotronSection data={data} />
     </React.Fragment>
   )
