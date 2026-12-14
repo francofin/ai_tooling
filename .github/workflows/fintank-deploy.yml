@@ -90,6 +90,8 @@ jobs:
         run: node --test fintank/src/utils/newsCards.test.mjs
       - name: Price series test
         run: node --test fintank/src/utils/priceSeries.test.mjs
+      - name: Portfolio page helpers test
+        run: node --test fintank/src/utils/portfolioPublic/public.test.mjs
 
   build:
     needs: test

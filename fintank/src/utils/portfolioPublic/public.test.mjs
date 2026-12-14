@@ -7,6 +7,7 @@ import {
   heroLabels,
   kindLabel,
   trimPageData,
+  roundDeep,
   windowKind,
   ANNUALIZED,
   WINDOWS,
@@ -519,5 +520,37 @@ describe('trimPageData', () => {
   })
   it('passes through data without files', () => {
     assert.equal(trimPageData(null), null)
+  })
+  it('rounds the series files to 5 significant figures and leaves the rest alone', () => {
+    const out = trimPageData({
+      files: {
+        'performance.json': {
+          dates: ['2026-12-04'],
+          CAD: { portfolio: [0.9944967288761852, 1, null] },
+          segment: ['live'],
+        },
+        'benchmarks.json': { default: 'blend', series: { blend: { etf_weights: { IWM: 0.6 }, CAD: [12345.6789] } } },
+        'attribution.json': { horizons: { SI: { CAD: { country: { US: 5.3674294440991135 } } } } },
+        'summary.json': { stats: { cagr: 0.11561672235724796 } },
+      },
+    })
+    assert.deepEqual(out.files['performance.json'].CAD.portfolio, [0.9945, 1, null])
+    assert.deepEqual(out.files['performance.json'].dates, ['2026-12-04'])
+    assert.equal(out.files['benchmarks.json'].series.blend.CAD[0], 12346)
+    assert.equal(out.files['benchmarks.json'].series.blend.etf_weights.IWM, 0.6)
+    assert.equal(out.files['attribution.json'].horizons.SI.CAD.country.US, 5.3674)
+    assert.equal(out.files['summary.json'].stats.cagr, 0.11561672235724796)
+  })
+})
+
+describe('roundDeep', () => {
+  it('keeps integers, NaN-free nulls, strings and booleans', () => {
+    assert.deepEqual(roundDeep({ a: 3, b: null, c: 'x', d: true, e: [1.23456789] }), {
+      a: 3,
+      b: null,
+      c: 'x',
+      d: true,
+      e: [1.2346],
+    })
   })
 })

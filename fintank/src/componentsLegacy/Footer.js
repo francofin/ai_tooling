@@ -1,28 +1,20 @@
-import React from "react"
-import Link from "next/link"
-import Logo from "@componentsLegacy/Logo"
-import {
-  Container,
-  Row,
-  Col,
-  Form,
-  Button,
-  Badge,
-  InputGroup,
-} from "react-bootstrap"
+import React from 'react'
+import Link from 'next/link'
+import Logo from '@componentsLegacy/Logo'
+import { Container, Row, Col, Form, Button, Badge, InputGroup } from 'react-bootstrap'
 
-import footerContent from "@data/footer.json"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faPaperPlane } from "@fortawesome/free-solid-svg-icons"
-import {
-  faFacebook,
-  faInstagram,
-  faPinterest,
-  faTwitter,
-  faVimeo,
-} from "@fortawesome/free-brands-svg-icons"
+import footerContent from '@data/footer.json'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
+import { faFacebook, faInstagram, faPinterest, faTwitter, faVimeo } from '@fortawesome/free-brands-svg-icons'
 
 const Footer = () => {
+  // Set in the browser: many pages are built ahead of time, so a year read
+  // during render would freeze the build year into their HTML, and from
+  // 1 January it would no longer match the browser's render (a hydration error).
+  const [year, setYear] = React.useState(null)
+  React.useEffect(() => setYear(new Date().getFullYear()), [])
+
   return (
     <footer className="position-relative z-index-10 d-print-none">
       <div className="py-5 bg-gray-200 text-muted">
@@ -30,51 +22,33 @@ const Footer = () => {
           <Row>
             {footerContent &&
               footerContent.map((item) => (
-                <Col
-                  key={item.title}
-                  lg={item.lg && item.lg}
-                  md={item.md && item.md}
-                  className="mb-5 mb-lg-0"
-                >
-                  <div className="fw-bold text-uppercase text-dark mb-3">
-                    {item.title}
-                  </div>
+                <Col key={item.title} lg={item.lg && item.lg} md={item.md && item.md} className="mb-5 mb-lg-0">
+                  <div className="fw-bold text-uppercase text-dark mb-3">{item.title}</div>
                   {item.content && (
-                    <p
-                      className={
-                        item.contentBottomMargin
-                          ? `mb-${item.contentBottomMargin}`
-                          : ""
-                      }
-                    >
-                      {item.content}
-                    </p>
+                    <p className={item.contentBottomMargin ? `mb-${item.contentBottomMargin}` : ''}>{item.content}</p>
                   )}
                   {item.social && (
                     <ul className="list-inline">
                       {item.social.map((socialIcon, index) => {
                         let socialIconFA
                         switch (socialIcon.title) {
-                          case "facebook":
+                          case 'facebook':
                             socialIconFA = faFacebook
                             break
-                          case "instagram":
+                          case 'instagram':
                             socialIconFA = faInstagram
                             break
-                          case "pinterest":
+                          case 'pinterest':
                             socialIconFA = faPinterest
                             break
-                          case "vimeo":
+                          case 'vimeo':
                             socialIconFA = faVimeo
                             break
                           default:
                             socialIconFA = faTwitter
                         }
                         return (
-                          <li
-                            key={index}
-                            className="list-inline-item"
-                          >
+                          <li key={index} className="list-inline-item">
                             <FontAwesomeIcon icon={socialIconFA} />
                           </li>
                         )
@@ -92,11 +66,7 @@ const Footer = () => {
                             <a className="text-muted">
                               {link.title}
                               {link.new && (
-                                <Badge
-                                  variant="info"
-                                  bg="info-light"
-                                  className="ms-1"
-                                >
+                                <Badge variant="info" bg="info-light" className="ms-1">
                                   New
                                 </Badge>
                               )}
@@ -138,9 +108,7 @@ const Footer = () => {
         <Container>
           <Row className="align-items-center">
             <Col md="6" className="text-center text-md-start">
-              <p className="text-sm mb-md-0">
-                © {new Date().getFullYear()}, The Fintank. All rights reserved.
-              </p>
+              <p className="text-sm mb-md-0">© {year ? `${year}, ` : ''}The Fintank. All rights reserved.</p>
             </Col>
           </Row>
         </Container>
