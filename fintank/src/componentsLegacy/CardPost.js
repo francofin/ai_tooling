@@ -5,13 +5,9 @@ import { Card, Button } from 'react-bootstrap'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faClock } from '@fortawesome/free-regular-svg-icons'
 import { faLongArrowAltRight } from '@fortawesome/free-solid-svg-icons'
+import { formatCalendarDate } from '@utils/calendarDate.mjs'
 
 const CardPost = (props) => {
-  const adjustTimeStamp = (date) => {
-    const options = { year: 'numeric', month: 'long', day: 'numeric' }
-    return new Date(date).toLocaleDateString(undefined, options)
-  }
-
   const post = props.data
   return (
     <Card className="border-0 h-100 shadow">
@@ -39,7 +35,7 @@ const CardPost = (props) => {
         </h5>
         <p className="text-gray-500 text-sm my-3">
           <FontAwesomeIcon icon={faClock} className="me-2" />
-          {adjustTimeStamp(post.created_at)}
+          {formatCalendarDate(post.created_at)}
         </p>
         <p className="my-2 text-muted text-sm">{post.description}</p>
         <Link href={`${post.url}`} passHref>

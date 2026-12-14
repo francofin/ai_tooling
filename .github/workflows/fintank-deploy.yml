@@ -92,6 +92,8 @@ jobs:
         run: node --test fintank/src/utils/priceSeries.test.mjs
       - name: Portfolio page helpers test
         run: node --test fintank/src/utils/portfolioPublic/public.test.mjs
+      - name: Calendar date test
+        run: TZ=America/Toronto node --test fintank/src/utils/calendarDate.test.mjs
 
   build:
     needs: test

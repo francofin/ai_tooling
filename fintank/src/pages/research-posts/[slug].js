@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faClock } from '@fortawesome/free-regular-svg-icons'
 
 import { articleJsonLd, breadcrumbJsonLd } from '@utils/seo.mjs'
+import { formatCalendarDate } from '@utils/calendarDate.mjs'
 
 const API = process.env.NEXT_PUBLIC_FINTANK_API_URL
 
@@ -63,17 +64,6 @@ export async function getServerSideProps({ params, res }) {
   }
 }
 
-const formatDate = (value) => {
-  if (!value) return null
-  const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
 const MissingArticle = ({ slug }) => (
   <section>
     <Container className="py-6 text-center">
@@ -96,7 +86,7 @@ const ResearchPost = ({ article, missingSlug }) => {
   // The banner is its own frontmatter field because it is a wide crop, but it
   // falls back to the card image so one asset still works.
   const banner = article.banner || article.image
-  const published = formatDate(article.created_at)
+  const published = formatCalendarDate(article.created_at)
 
   return (
     <div className="research-article">
