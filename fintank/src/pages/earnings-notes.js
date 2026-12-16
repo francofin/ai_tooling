@@ -5,8 +5,15 @@ import { Button, Col, Container, Form, Row } from 'react-bootstrap'
 import Swiper from '@componentsLegacy/Swiper'
 import NoteCard from '@componentsLegacy/EarningsNotes/NoteCard'
 import NotePopup from '@componentsLegacy/EarningsNotes/NotePopup'
-import { PAGE_SIZE, filterCompanies, findCompany, sectorOptions, sortCompanies } from '@utils/earningsNotesPage.mjs'
-import { PANEL_DISCLAIMER } from '@utils/earningsFormat.mjs'
+import {
+  PAGE_DISCLAIMER,
+  PAGE_SIZE,
+  filterCompanies,
+  findCompany,
+  sectorOptions,
+  serveFallbackPage,
+  sortCompanies,
+} from '@utils/earningsNotesPage.mjs'
 import { breadcrumbJsonLd } from '@utils/seo.mjs'
 import indexData from '@data/index.json'
 
@@ -24,8 +31,9 @@ const LEANS = [
   ['bearish', 'Bearish'],
 ]
 
-// Revalidated hourly, like the API's own cache of the list. A failed fetch keeps
-// the page up with a message and retries within a minute.
+// Revalidated hourly, like the API's own cache of the list. A failed refresh throws,
+// so Next keeps serving the last good page and retries on the next visit; only a
+// failed fetch during `next build` produces the "unavailable" page.
 export async function getStaticProps() {
   const props = {
     nav: { light: true, classes: 'shadow', color: 'white' },
@@ -44,6 +52,7 @@ export async function getStaticProps() {
     return { props: { ...props, companies: sortCompanies(data.companies || []), unavailable: false }, revalidate: 3600 }
   } catch (error) {
     console.error('earnings-notes: /earnings-notes/ fetch failed', error.message)
+    if (!serveFallbackPage(process.env.NEXT_PHASE)) throw error
     return { props: { ...props, companies: [], unavailable: true }, revalidate: 60 }
   }
 }
@@ -118,7 +127,7 @@ const EarningsNotes = ({ companies, unavailable }) => {
 
       <section className="py-6 bg-gray-100">
         <Container>
-          <p className="text-muted text-sm mb-4">{PANEL_DISCLAIMER}</p>
+          <p className="text-muted text-sm mb-4">{PAGE_DISCLAIMER}</p>
 
           {unavailable ? (
             <p className="text-muted">Earnings notes are unavailable right now. Please try again shortly.</p>

@@ -70,3 +70,11 @@ export const findCompany = (companies, symbol) => {
   const wanted = symbol.toUpperCase()
   return companies.find((c) => c.symbol === wanted) || null
 }
+
+// The page-level disclosure next to the headlines (the pop-up carries the full one).
+export const PAGE_DISCLAIMER =
+  "Notes written by AI (Claude) from each company's earnings call transcript. One opinion, not investment advice, and may contain errors."
+
+// getStaticProps on a failed fetch: during `next build` serve the fallback page (there is
+// no other); on a background refresh throw instead, so Next keeps the last good page.
+export const serveFallbackPage = (phase) => phase === 'phase-production-build'

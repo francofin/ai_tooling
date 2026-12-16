@@ -8,6 +8,8 @@ import {
   sortCompanies,
   sectorOptions,
   findCompany,
+  PAGE_DISCLAIMER,
+  serveFallbackPage,
 } from './earningsNotesPage.mjs'
 
 const card = (symbol, over = {}) => ({
@@ -127,4 +129,16 @@ test('findCompany matches the symbol case-insensitively', () => {
   assert.equal(findCompany(COMPANIES, 'NOPE'), null)
   assert.equal(findCompany(COMPANIES, undefined), null)
   assert.equal(findCompany(COMPANIES, ['AAPL', 'MSFT']), null)
+})
+
+test('page disclaimer names Claude and says it is not investment advice', () => {
+  assert.match(PAGE_DISCLAIMER, /\(Claude\)/)
+  assert.match(PAGE_DISCLAIMER, /not investment advice/)
+})
+
+test('a failed fetch falls back only during next build', () => {
+  // During build the fallback page is the only page; on a refresh, throwing keeps the last good one.
+  assert.equal(serveFallbackPage('phase-production-build'), true)
+  assert.equal(serveFallbackPage(undefined), false)
+  assert.equal(serveFallbackPage('phase-production-server'), false)
 })
