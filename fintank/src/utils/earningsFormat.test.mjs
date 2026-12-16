@@ -67,8 +67,15 @@ describe('NOTE_SECTIONS', () => {
   it('lists the sections in order', () => {
     const keys = NOTE_SECTIONS.map(([k]) => k)
     assert.deepEqual(keys, [
-      'results_vs_consensus', 'guidance', 'management_tone', 'qa_themes', 'what_changed',
-      'risks', 'bull_case', 'bear_case', 'watch_next',
+      'results_vs_consensus',
+      'guidance',
+      'management_tone',
+      'qa_themes',
+      'what_changed',
+      'risks',
+      'bull_case',
+      'bear_case',
+      'watch_next',
     ])
   })
 })
