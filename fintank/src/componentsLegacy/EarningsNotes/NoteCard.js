@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Badge, Card } from 'react-bootstrap'
 import photos from '@data/earningsCardPhotos.json'
 import { photoFor } from '@utils/earningsNotesPage.mjs'
@@ -25,12 +25,19 @@ const CLAMP_3 = { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: '
 // Logo from FMP; when it fails to load, the tile shows the ticker instead.
 const Logo = ({ src, symbol, name }) => {
   const [failed, setFailed] = useState(!src)
+  const ref = useRef(null)
+  // A server-rendered image can fail before React attaches onError: check once mounted.
+  useEffect(() => {
+    const img = ref.current
+    if (img && img.complete && img.naturalWidth === 0) setFailed(true)
+  }, [])
   if (failed) {
     return <span className="fw-bold text-dark text-xs text-center px-1">{symbol}</span>
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- FMP-hosted logo; no Next image config for that host
     <img
+      ref={ref}
       src={src}
       alt={`${name} logo`}
       width={44}
