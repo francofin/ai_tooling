@@ -2,6 +2,7 @@
 import json
 import logging
 import math
+import random
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -16,7 +17,7 @@ BUCKET_URL = "s3://thetradingfloor/"
 NOTES_TTL = 3600
 CALENDAR_TTL = 21600
 COVERED_TTL = 86400
-CARD_TTL = 86400
+CARD_TTL = 86400  # plus up to one more day at random, so the cards never all expire together
 CARD_WORKERS = 16
 LOGO_URL = "https://images.financialmodelingprep.com/symbol/{}.png"
 
@@ -192,7 +193,7 @@ def _note_card(symbol, quarter):
         return None
     newest = quarters[0]
     card = {k: newest.get(k) for k in ("quarter", "report_date", "lean", "headline")}
-    cache.set(key, card, timeout=CARD_TTL)
+    cache.set(key, card, timeout=CARD_TTL + random.randint(0, CARD_TTL))
     return card
 
 

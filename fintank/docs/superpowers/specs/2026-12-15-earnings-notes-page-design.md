@@ -129,14 +129,15 @@ Response:
 - Sector from the long profiles; missing → `null`. Logo: the profile `image` if
   present, else `https://images.financialmodelingprep.com/symbol/{SYMBOL}.png`.
 - **Building it (session's call):** about 640 index reads. Each company's card is
-  cached in Redis under `home:earnings:card:{SYMBOL}:{QUARTER}:v1` for one day,
+  cached in Redis under `home:earnings:card:{SYMBOL}:{QUARTER}:v1` for one to two
+  days (random, so the cards never all expire together),
   so only companies with a new quarter in `latest.json` are read again. Missing
   cards are read in parallel (thread pool, about 16 workers). The assembled list
   is cached for `NOTES_TTL` (1 hour) under `home:earnings:cards:v1`. Nothing
   clears these caches on publish (none of the earnings caches are cleared today).
   A withdrawal rewrites `latest.json` (previous live quarter, or the company
   dropped), so it shows within the hour; a relabel that rewrites the same quarter
-  in place shows within a day.
+  in place shows within two days.
 - Errors: S3 read failures raise `NotesUnavailable` and the view answers 502 like
   the other earnings endpoints; one company's unreadable index skips that company
   and logs, it does not fail the list.

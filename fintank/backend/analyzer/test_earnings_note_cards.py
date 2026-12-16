@@ -175,7 +175,8 @@ class NoteCardsTests(SimpleTestCase):
             self.get()
         ttls = {c.args[0]: c.kwargs.get("timeout") for c in spy.set.call_args_list}
         self.assertEqual(ttls["home:earnings:cards:v1"], 3600)
-        self.assertEqual(ttls["home:earnings:card:AAPL:2026-Q3:v1"], 86400)
+        # Spread over one to two days so the 640 cards never all expire together.
+        self.assertTrue(86400 <= ttls["home:earnings:card:AAPL:2026-Q3:v1"] <= 172800)
         s3.opened.clear()
         self.get()
         self.assertEqual(s3.opened, [])
@@ -194,3 +195,14 @@ class NoteCardsTests(SimpleTestCase):
             r = self.client.get("/api/earnings-notes/AAPL/")
         self.assertEqual(r.status_code, 200)
         getter.assert_called_once_with("AAPL")
+
+    def test_card_expiries_are_spread(self):
+        latest = {f"S{i}": "2026-Q3" for i in range(40)}
+        objects = {"earnings_notes/latest.json": latest}
+        for symbol in latest:
+            objects[f"earnings_notes/{symbol}/index.json"] = _index(symbol, _entry("2026-Q3"))
+        self.use(FakeS3(objects))
+        with mock.patch.object(eh, "cache", mock.Mock(wraps=cache)) as spy:
+            self.get()
+        ttls = {c.kwargs["timeout"] for c in spy.set.call_args_list if c.args[0].startswith("home:earnings:card:")}
+        self.assertGreater(len(ttls), 10)
