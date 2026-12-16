@@ -94,6 +94,8 @@ jobs:
         run: node --test fintank/src/utils/portfolioPublic/public.test.mjs
       - name: Calendar date test
         run: TZ=America/Toronto node --test fintank/src/utils/calendarDate.test.mjs
+      - name: Earnings notes page helpers test
+        run: node --test fintank/src/utils/earningsNotesPage.test.mjs
 
   build:
     needs: test
