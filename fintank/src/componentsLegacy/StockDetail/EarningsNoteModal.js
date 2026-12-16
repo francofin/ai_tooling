@@ -1,10 +1,12 @@
 import React from 'react'
+import Link from 'next/link'
 import { Badge, Form, Modal } from 'react-bootstrap'
 import { useEarningsNote } from '@hooks/useEarningsNotes'
 import { leanBadge, quarterLabel, visibleSections, MODAL_DISCLAIMER } from '@utils/earningsFormat.mjs'
 
 // `quarters` is the index (newest first); `quarter` is the one being shown.
-const EarningsNoteModal = ({ symbol, quarters, quarter, onSelect, onHide }) => {
+// `stockHref` (optional) adds a button to the company's stock page.
+const EarningsNoteModal = ({ symbol, quarters, quarter, onSelect, onHide, stockHref }) => {
   const { data: note, error, isLoading } = useEarningsNote(symbol, quarter)
   const badge = note ? leanBadge(note.lean) : null
 
@@ -52,6 +54,13 @@ const EarningsNoteModal = ({ symbol, quarters, quarter, onSelect, onHide }) => {
           </>
         )}
       </Modal.Body>
+      {stockHref && (
+        <Modal.Footer>
+          <Link href={stockHref} className="btn btn-primary btn-sm">
+            View {symbol} stock page
+          </Link>
+        </Modal.Footer>
+      )}
     </Modal>
   )
 }

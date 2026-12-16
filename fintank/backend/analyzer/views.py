@@ -423,6 +423,12 @@ def get_earnings_notes(request, symbol):
 
 
 @api_view(['GET'])
+def get_earnings_note_cards(request):
+    """Every company with a live earnings note, one card each."""
+    return _earnings_response(request, "get_note_cards")
+
+
+@api_view(['GET'])
 def get_earnings_note(request, symbol, quarter):
     return _earnings_response(request, "get_note", symbol, quarter)
 

@@ -1,0 +1,47 @@
+{
+  "communications": [
+    "comun1.webp",
+    "comun10.webp",
+    "comun2.webp",
+    "comun3.webp",
+    "comun4.webp",
+    "comun5.webp",
+    "comun6.webp",
+    "comun7.webp",
+    "comun8.webp",
+    "comun9.webp"
+  ],
+  "consumer": ["cons1.webp", "cons2.webp", "cons3.webp", "cons4.webp", "cons5.webp", "cons6.webp"],
+  "energy": ["en1.webp", "en2.webp", "en3.webp", "en4.webp"],
+  "finance": ["fin1.webp", "fin2.webp", "fin3.webp", "fin4.webp", "fin5.webp"],
+  "health": [
+    "hc1.webp",
+    "hc10.webp",
+    "hc11.webp",
+    "hc12.webp",
+    "hc13.webp",
+    "hc14.webp",
+    "hc2.webp",
+    "hc3.webp",
+    "hc4.webp",
+    "hc5.webp",
+    "hc6.webp",
+    "hc7.webp",
+    "hc8.webp",
+    "hc9.webp"
+  ],
+  "industrials": ["ind1.webp", "ind2.webp", "ind3.webp", "ind4.webp"],
+  "markets": [
+    "market3.webp",
+    "market4.webp",
+    "market5.webp",
+    "market6.webp",
+    "market7.webp",
+    "market8.webp",
+    "marketbanner.webp",
+    "markets1.webp",
+    "markets2.webp"
+  ],
+  "materials": ["mat1.webp", "mat2.webp", "mat3.webp", "mat4.webp", "mat5.webp"],
+  "technology": ["tech1.webp", "tech2.webp", "tech3.webp", "tech4.webp", "tech5.webp", "tech6.webp", "tech7.webp"]
+}

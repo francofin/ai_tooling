@@ -21,6 +21,7 @@ urlpatterns = [
     path('analyst-view/<str:symbol>/', views.get_analyst_view, name='analyst_view'),
     path('analyst-view/<str:symbol>/quarterly/', views.get_analyst_quarterly, name='analyst_quarterly'),
     path('earnings-calendar/', views.get_earnings_calendar, name='earnings_calendar'),
+    path('earnings-notes/', views.get_earnings_note_cards, name='earnings_note_cards'),
     path('earnings-notes/<str:symbol>/', views.get_earnings_notes, name='earnings_notes'),
     path('earnings-notes/<str:symbol>/<str:quarter>/', views.get_earnings_note, name='earnings_note'),
     path('fund-finder/', views.get_fund_finder, name='fund_finder'),
