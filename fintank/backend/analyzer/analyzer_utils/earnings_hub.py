@@ -1,6 +1,9 @@
 """Earnings hub: the weekly calendar (FMP) and Claude-written notes (S3), both served via Redis."""
 import json
+import logging
+import math
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 import requests
@@ -13,6 +16,11 @@ BUCKET_URL = "s3://thetradingfloor/"
 NOTES_TTL = 3600
 CALENDAR_TTL = 21600
 COVERED_TTL = 86400
+CARD_TTL = 86400
+CARD_WORKERS = 16
+LOGO_URL = "https://images.financialmodelingprep.com/symbol/{}.png"
+
+logger = logging.getLogger(__name__)
 
 _QUARTER_RE = re.compile(r"^\d{4}-Q[1-4]$")
 _SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
@@ -141,3 +149,81 @@ def get_note(symbol, quarter):
     note = _read_note(symbol, quarter)
     cache.set(key, note, timeout=NOTES_TTL)
     return note
+
+
+def _clean(value):
+    """Profiles carry NaN for fields the source did not fill."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return None
+    return value
+
+
+def _profile_tags():
+    """{SYMBOL: {"sector", "image"}} from the long profiles, cached for a day."""
+    key = "home:earnings:profile_tags:v1"
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    try:
+        df = data_getter.load_long_profiles()
+    except _READ_ERRORS as exc:
+        raise NotesUnavailable("long profiles") from exc
+    tags = {}
+    for row in df[[c for c in ("symbol", "sector", "image") if c in df.columns]].to_dict("records"):
+        symbol = _clean(row.get("symbol"))
+        if symbol:
+            tags[str(symbol).upper()] = {"sector": _clean(row.get("sector")), "image": _clean(row.get("image"))}
+    cache.set(key, tags, timeout=COVERED_TTL)
+    return tags
+
+
+def _note_card(symbol, quarter):
+    """The newest live quarter's card fields, cached per (symbol, quarter); None when unusable."""
+    key = f"home:earnings:card:{symbol}:{quarter}:v1"
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    try:
+        quarters = _live_quarters(symbol)
+    except NotesUnavailable as exc:
+        logger.warning("earnings card %s skipped: %s", symbol, type(exc.__cause__).__name__)
+        return None
+    if not quarters:
+        return None
+    newest = quarters[0]
+    card = {k: newest.get(k) for k in ("quarter", "report_date", "lean", "headline")}
+    cache.set(key, card, timeout=CARD_TTL)
+    return card
+
+
+def get_note_cards():
+    """One card per company with a live note, newest report first."""
+    key = "home:earnings:cards:v1"
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    latest = _read_json("earnings_notes/latest.json") or {}
+    covered = get_covered_symbols() if latest else {}
+    tags = _profile_tags() if latest else {}
+    pairs = sorted(latest.items())
+    with ThreadPoolExecutor(max_workers=CARD_WORKERS) as pool:
+        cards = list(pool.map(lambda item: _note_card(*item), pairs))
+    companies = []
+    for (symbol, _), card in zip(pairs, cards):
+        if card is None:
+            continue
+        info = covered.get(symbol) or {}
+        tag = tags.get(symbol) or {}
+        companies.append({
+            "symbol": symbol,
+            "name": info.get("name") or symbol,
+            "region": info.get("region") or ("ca" if symbol.endswith(".TO") else "us"),
+            "sector": tag.get("sector"),
+            "logo": tag.get("image") or LOGO_URL.format(symbol),
+            **card,
+        })
+    companies.sort(key=lambda c: c["symbol"])
+    companies.sort(key=lambda c: c["report_date"] or "", reverse=True)
+    payload = {"companies": companies, "count": len(companies)}
+    cache.set(key, payload, timeout=NOTES_TTL)
+    return payload
