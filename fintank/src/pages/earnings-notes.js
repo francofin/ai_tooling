@@ -30,8 +30,9 @@ export async function getStaticProps() {
   const props = {
     nav: { light: true, classes: 'shadow', color: 'white' },
     title: 'Earnings call notes',
+    // Under the 160-character cut, so the disclaimer is never trimmed off.
     description:
-      'Browse AI-written (Claude) notes on the latest earnings calls of S&P 500 and S&P/TSX Composite companies, with a link to each stock page. Research and commentary, not investment advice.',
+      'AI-written (Claude) notes on the latest earnings calls of S&P 500 and S&P/TSX Composite companies. Research and commentary, not investment advice.',
     canonicalPath: PATH,
     jsonLd: breadcrumbJsonLd([
       { name: 'Home', path: '/' },
