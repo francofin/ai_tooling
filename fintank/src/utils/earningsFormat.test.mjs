@@ -36,7 +36,8 @@ describe('parseNoteParam', () => {
 describe('leanBadge', () => {
   it('maps the three leans', () => {
     assert.deepEqual(leanBadge('bullish'), { text: 'Bullish', variant: 'success' })
-    assert.deepEqual(leanBadge('neutral'), { text: 'Neutral', variant: 'secondary' })
+    // The theme's "secondary" is white text on white: the badge was invisible.
+    assert.deepEqual(leanBadge('neutral'), { text: 'Neutral', variant: 'gray-600' })
     assert.deepEqual(leanBadge('bearish'), { text: 'Bearish', variant: 'danger' })
   })
   it('falls back to neutral', () => {

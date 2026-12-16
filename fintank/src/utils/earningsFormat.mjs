@@ -37,7 +37,7 @@ export const parseNoteParam = (value) => (typeof value === 'string' && QUARTER_R
 
 const LEANS = {
   bullish: { text: 'Bullish', variant: 'success' },
-  neutral: { text: 'Neutral', variant: 'secondary' },
+  neutral: { text: 'Neutral', variant: 'gray-600' }, // the theme's "secondary" is white on white
   bearish: { text: 'Bearish', variant: 'danger' },
 }
 
