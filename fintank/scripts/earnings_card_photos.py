@@ -38,6 +38,21 @@ def convert(src: Path, dest: Path) -> None:
         quality -= 10
 
 
+def manifest_json(manifest: dict) -> str:
+    """JSON laid out the way the repo's prettier (printWidth 120) writes it."""
+    lines = []
+    items = sorted(manifest.items())
+    for i, (folder, files) in enumerate(items):
+        comma = "," if i < len(items) - 1 else ""
+        one_line = f"  {json.dumps(folder)}: {json.dumps(files, separators=(', ', ': '))}{comma}"
+        if len(one_line) <= 120:
+            lines.append(one_line)
+        else:
+            body = ",\n".join(f"    {json.dumps(f)}" for f in files)
+            lines.append(f"  {json.dumps(folder)}: [\n{body}\n  ]{comma}")
+    return "{\n" + "\n".join(lines) + "\n}\n"
+
+
 def main() -> None:
     manifest = {}
     for folder in FOLDERS:
@@ -57,7 +72,7 @@ def main() -> None:
             convert(src, out_dir / f"{src.stem}.webp")
         manifest[folder] = sorted(wanted)
         print(f"{folder}: {len(sources)} photos")
-    MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
+    MANIFEST.write_text(manifest_json(manifest))
     print(f"{sum(len(v) for v in manifest.values())} files in {len(manifest)} folders -> {MANIFEST.name}")
 
 

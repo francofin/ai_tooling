@@ -11,27 +11,9 @@
     "comun8.webp",
     "comun9.webp"
   ],
-  "consumer": [
-    "cons1.webp",
-    "cons2.webp",
-    "cons3.webp",
-    "cons4.webp",
-    "cons5.webp",
-    "cons6.webp"
-  ],
-  "energy": [
-    "en1.webp",
-    "en2.webp",
-    "en3.webp",
-    "en4.webp"
-  ],
-  "finance": [
-    "fin1.webp",
-    "fin2.webp",
-    "fin3.webp",
-    "fin4.webp",
-    "fin5.webp"
-  ],
+  "consumer": ["cons1.webp", "cons2.webp", "cons3.webp", "cons4.webp", "cons5.webp", "cons6.webp"],
+  "energy": ["en1.webp", "en2.webp", "en3.webp", "en4.webp"],
+  "finance": ["fin1.webp", "fin2.webp", "fin3.webp", "fin4.webp", "fin5.webp"],
   "health": [
     "hc1.webp",
     "hc10.webp",
@@ -48,12 +30,7 @@
     "hc8.webp",
     "hc9.webp"
   ],
-  "industrials": [
-    "ind1.webp",
-    "ind2.webp",
-    "ind3.webp",
-    "ind4.webp"
-  ],
+  "industrials": ["ind1.webp", "ind2.webp", "ind3.webp", "ind4.webp"],
   "markets": [
     "market3.webp",
     "market4.webp",
@@ -65,20 +42,6 @@
     "markets1.webp",
     "markets2.webp"
   ],
-  "materials": [
-    "mat1.webp",
-    "mat2.webp",
-    "mat3.webp",
-    "mat4.webp",
-    "mat5.webp"
-  ],
-  "technology": [
-    "tech1.webp",
-    "tech2.webp",
-    "tech3.webp",
-    "tech4.webp",
-    "tech5.webp",
-    "tech6.webp",
-    "tech7.webp"
-  ]
+  "materials": ["mat1.webp", "mat2.webp", "mat3.webp", "mat4.webp", "mat5.webp"],
+  "technology": ["tech1.webp", "tech2.webp", "tech3.webp", "tech4.webp", "tech5.webp", "tech6.webp", "tech7.webp"]
 }
