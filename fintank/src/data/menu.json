@@ -1,10 +1,10 @@
 [
   {
     "title": "Home",
-    "link":"/"
+    "link": "/"
   },
   {
-    "title":"Market Performance",
+    "title": "Market Performance",
     "dropdown": [
       {
         "title": "Index Performance",
@@ -44,30 +44,30 @@
     "title": "Market and Factor Research",
     "dropdown": [
       {
-      "title": "Capital Markets Charts",
-      "link": "/capital-markets"
-    },
-    {
-      "title": "Factor Performance",
-      "link": "/factor-performance"
-    },
-    {
-      "title": "Fund Finder",
-      "link": "/fund-finder"
-    },
-    {
-      "title": "Biggest Movers",
-      "link": "/movers"
-    },
-    {
-      "title": "Fintank Portfolios",
-      "link": "/portfolios"
-    }
-  ]
+        "title": "Capital Markets Charts",
+        "link": "/capital-markets"
+      },
+      {
+        "title": "Factor Performance",
+        "link": "/factor-performance"
+      },
+      {
+        "title": "Fund Finder",
+        "link": "/fund-finder"
+      },
+      {
+        "title": "Biggest Movers",
+        "link": "/movers"
+      },
+      {
+        "title": "Fintank Portfolios",
+        "link": "/portfolios"
+      }
+    ]
   },
   {
-      "title": "Insights",
-      "link": "/research-posts"
+    "title": "Insights",
+    "link": "/research-posts"
   },
   {
     "title": "News",
@@ -241,7 +241,7 @@
     "image": "/images/homepageImages/megamenu.jpg"
   },
   {
-    "title":"Equities",
+    "title": "Equities",
     "dropdown": [
       {
         "title": "S&P 500 Equities",
@@ -282,7 +282,7 @@
     ]
   },
   {
-    "title":"About",
+    "title": "About",
     "dropdown": [
       {
         "title": "About Fintank",
@@ -309,5 +309,4 @@
     "button": true,
     "hideToLoggedUser": true
   }
- 
 ]
