@@ -52,7 +52,12 @@ const EarningsCalendarCard = () => {
     <Card className="border-0 shadow-sm mb-4">
       <Card.Body className="p-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h4 className="mb-0">Earnings calendar</h4>
+          <div className="d-flex align-items-baseline gap-3">
+            <h4 className="mb-0">Earnings calendar</h4>
+            <Link href="/earnings-notes" className="text-sm">
+              All earnings notes →
+            </Link>
+          </div>
           <div className="d-flex align-items-center gap-2">
             <Button size="sm" variant="outline-primary" aria-label="Previous week" onClick={() => shift(-1)}>
               ←
