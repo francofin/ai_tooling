@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRESETS, presetRange, hasVolume, fitZoomAxes } from './chartPresets.mjs'
+import {
+  PRESETS,
+  DETAIL_PRESETS,
+  presetRange,
+  hasVolume,
+  fitZoomAxes,
+  sliceWindow,
+  windowKey,
+} from './chartPresets.mjs'
 
 const L = [
   '2025-12-30',
@@ -74,4 +82,30 @@ test('fitZoomAxes keeps volume bars in the bottom third of the window', () => {
 test('fitZoomAxes leaves volume alone when there is none to fit', () => {
   assert.equal(fitZoomAxes({ scales: { y: {} } }, [5]).scales.yVolume, undefined) // no volume axis
   assert.equal(fitZoomAxes({ scales: { y: {}, yVolume: {} } }, [0, null]).scales.yVolume.max, undefined)
+})
+
+test('detail presets add 5Y and 10Y', () => {
+  assert.deepEqual(DETAIL_PRESETS, ['1M', '3M', '6M', 'YTD', '1Y', '5Y', '10Y', 'All'])
+  const D = ['2014-01-02', '2016-12-19', '2016-12-20', '2021-12-17', '2021-12-20', '2026-12-17']
+  assert.deepEqual(presetRange(D, '5Y'), [3, 5]) // target 2021-12-17
+  assert.deepEqual(presetRange(D, '10Y'), [1, 5]) // target 2016-12-17 -> first on/after is 12-19
+})
+
+test('a preset longer than the history gives the full series', () => {
+  assert.deepEqual(presetRange(['2025-06-02', '2026-12-17'], '10Y'), [0, 1])
+})
+
+test('sliceWindow slices, clamps and tolerates missing input', () => {
+  assert.deepEqual(sliceWindow([1, 2, 3, 4], [1, 2]), [2, 3])
+  assert.deepEqual(sliceWindow([1, 2, 3], null), [1, 2, 3])
+  assert.deepEqual(sliceWindow([1, 2, 3], [1, 99]), [2, 3])
+  assert.deepEqual(sliceWindow(undefined, [0, 1]), [])
+})
+
+test('windowKey tells apart two tickers with the same dates', () => {
+  const dates = ['2000-01-03', '2026-12-17']
+  assert.notEqual(windowKey('AAPL', dates), windowKey('MSFT', dates))
+  assert.equal(windowKey('AAPL', dates), windowKey('AAPL', [...dates]))
+  assert.notEqual(windowKey('AAPL', dates), windowKey('AAPL', ['2000-01-03', '2026-12-18']))
+  assert.equal(typeof windowKey(undefined, undefined), 'string')
 })

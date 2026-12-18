@@ -12,6 +12,8 @@ import {
 } from 'chart.js'
 import EtfHeader from '@componentsLegacy/StockDetail/EtfHeader'
 import PriceChart from '@componentsLegacy/StockDetail/PriceChart'
+import DateWindowControls from '@componentsLegacy/StockDetail/DateWindowControls'
+import { useDateWindow } from '@hooks/useDateWindow'
 import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts'
 import SectorNews from '@componentsLegacy/StockDetail/SectorNews'
 import QuoteCard from '@componentsLegacy/StockDetail/QuoteCard'
@@ -101,8 +103,11 @@ const UnknownSymbol = ({ ticker }) => (
  * StatementsSection is omitted on purpose too -- VALID_UNIVERSES has no 'etfs'
  * entry, so financial statements 404 for every fund.
  */
-const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) =>
-  unknownSymbol ? (
+const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) => {
+  // One date window for the price chart and the momentum panels.
+  const dateWindow = useDateWindow(dates, symbol)
+
+  return unknownSymbol ? (
     <UnknownSymbol ticker={unknownSymbol} />
   ) : (
     <section>
@@ -122,7 +127,9 @@ const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) 
                   </div>
 
                   {series ? (
-                    <PriceChart dates={dates} series={series} />
+                    <PriceChart dates={dates} series={series} range={dateWindow.range}>
+                      <DateWindowControls dates={dates} dateWindow={dateWindow} />
+                    </PriceChart>
                   ) : (
                     <div className="text-block">
                       <p className="text-muted">No price history available for {symbol}.</p>
@@ -138,7 +145,7 @@ const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) 
               </Row>
             </div>
 
-            {series && <MomentumCharts dates={dates} series={series} />}
+            {series && <MomentumCharts dates={dates} series={series} range={dateWindow.range} />}
 
             <SectorNews sector={profile.sector} />
           </Col>
@@ -146,5 +153,6 @@ const EtfDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) 
       </Container>
     </section>
   )
+}
 
 export default EtfDetail
