@@ -97,3 +97,13 @@ export const sliceWindow = (values, range) => {
   const hi = Math.max(lo, Math.min(range[1], last))
   return values.slice(lo, hi + 1)
 }
+
+/**
+ * Identity of a page's series for resetting its date window. The symbol is part
+ * of it because many large caps share both history length and first date
+ * (AAPL and MSFT), so the dates alone can't tell two tickers apart.
+ */
+export const windowKey = (symbol, dates) => {
+  const labels = dates ?? []
+  return `${symbol ?? ''}:${labels.length}:${labels[0] ?? ''}:${labels[labels.length - 1] ?? ''}`
+}

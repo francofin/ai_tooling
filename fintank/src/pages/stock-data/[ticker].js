@@ -119,7 +119,7 @@ const UnknownSymbol = ({ ticker }) => (
 
 const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) => {
   // One date window for the price chart and the momentum panels.
-  const dateWindow = useDateWindow(dates)
+  const dateWindow = useDateWindow(dates, symbol)
 
   return unknownSymbol ? (
     <UnknownSymbol ticker={unknownSymbol} />

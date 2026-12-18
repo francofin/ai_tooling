@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRESETS, DETAIL_PRESETS, presetRange, hasVolume, fitZoomAxes, sliceWindow } from './chartPresets.mjs'
+import {
+  PRESETS,
+  DETAIL_PRESETS,
+  presetRange,
+  hasVolume,
+  fitZoomAxes,
+  sliceWindow,
+  windowKey,
+} from './chartPresets.mjs'
 
 const L = [
   '2025-12-30',
@@ -92,4 +100,12 @@ test('sliceWindow slices, clamps and tolerates missing input', () => {
   assert.deepEqual(sliceWindow([1, 2, 3], null), [1, 2, 3])
   assert.deepEqual(sliceWindow([1, 2, 3], [1, 99]), [2, 3])
   assert.deepEqual(sliceWindow(undefined, [0, 1]), [])
+})
+
+test('windowKey tells apart two tickers with the same dates', () => {
+  const dates = ['2000-01-03', '2026-12-17']
+  assert.notEqual(windowKey('AAPL', dates), windowKey('MSFT', dates))
+  assert.equal(windowKey('AAPL', dates), windowKey('AAPL', [...dates]))
+  assert.notEqual(windowKey('AAPL', dates), windowKey('AAPL', ['2000-01-03', '2026-12-18']))
+  assert.equal(typeof windowKey(undefined, undefined), 'string')
 })
