@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react"
-import { Form } from "react-bootstrap"
-import { Range, getTrackBackground } from "react-range"
+import React, { useEffect, useMemo, useState } from 'react'
+import { Form } from 'react-bootstrap'
+import { Range, getTrackBackground } from 'react-range'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,19 +11,19 @@ import {
   Title,
   Tooltip,
   Legend,
-} from "chart.js"
-import IndexChartView from "../Homepage/IndexChartView"
-import { useIndexCharter } from "../../hooks/useIndexChart"
-import { indexChartMaps } from "../../utils/IndexMappings"
-import { sliceChartData, fullRange } from "../../utils/chartRange"
+} from 'chart.js'
+import IndexChartView from '../Homepage/IndexChartView'
+import { useIndexCharter } from '../../hooks/useIndexChart'
+import { indexChartMaps } from '../../utils/IndexMappings'
+import { sliceChartData, fullRange } from '../../utils/chartRange'
 
 // Chart.js needs its pieces registered before any chart renders. The homepage
 // does this in `IndexChartsSection`; registering is idempotent, so doing it here
 // too lets this component stand alone on a page that never mounts that section.
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend)
 
-const TRACK_FILL = "#0d6efd"
-const TRACK_REST = "#d5d8dc"
+const TRACK_FILL = '#0d6efd'
+const TRACK_REST = '#d5d8dc'
 
 /**
  * One homepage index chart at a time, with a dropdown to pick the index and a
@@ -36,7 +36,7 @@ const TRACK_REST = "#d5d8dc"
  * @param defaultIndex  key from `indexChartMaps` to open on
  * @param label         text for the select's accessible label
  */
-const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = "Index" }) => {
+const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = 'Index' }) => {
   const [index, setIndex] = useState(defaultIndex)
   const { chartData, chartOptions, indexName, loading } = useIndexCharter(index)
 
@@ -76,12 +76,7 @@ const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = "Ind
         has on the homepage instead of inheriting whatever it is dropped onto.
       */}
       <div className="index-chart-panel">
-        <IndexChartView
-          chartData={visible}
-          chartOptions={chartOptions}
-          indexName={indexName}
-          loading={loading}
-        />
+        <IndexChartView chartData={visible} chartOptions={chartOptions} indexName={indexName} loading={loading} />
 
         {sliderReady && (
           <div className="index-chart-range">
@@ -116,7 +111,7 @@ const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = "Ind
               renderThumb={({ props, isDragged }) => (
                 <div
                   {...props}
-                  className={`index-chart-range-thumb${isDragged ? " is-dragged" : ""}`}
+                  className={`index-chart-range-thumb${isDragged ? ' is-dragged' : ''}`}
                   style={props.style}
                 />
               )}

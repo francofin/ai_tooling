@@ -1,6 +1,6 @@
-import React from "react"
-import IndexChartView from "./IndexChartView"
-import { useIndexCharter } from "../../hooks/useIndexChart"
+import React from 'react'
+import IndexChartView from './IndexChartView'
+import { useIndexCharter } from '../../hooks/useIndexChart'
 
 /**
  * One index chart, fetching its own data. Used by the homepage grid.
@@ -8,7 +8,7 @@ import { useIndexCharter } from "../../hooks/useIndexChart"
  * Callers that need to transform the series before it is drawn should use
  * `useIndexCharter` with `IndexChartView` directly instead.
  */
-const IndexChartCard = ({ index, chartType = "bar" }) => {
+const IndexChartCard = ({ index, chartType = 'bar' }) => {
   const { chartData, chartOptions, indexName, loading } = useIndexCharter(index)
 
   return (
