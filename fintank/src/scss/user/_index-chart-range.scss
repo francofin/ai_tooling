@@ -87,9 +87,15 @@
   }
 }
 
-.index-chart-modal-presets {
+// Period buttons: the homepage pop-up and the stock/ETF page date window.
+.chart-window-presets {
   display: flex;
   flex-wrap: wrap;
   gap: $spacer * 0.375;
   margin-bottom: $spacer * 0.75;
+}
+
+// Stock/ETF page: the controls sit under the price chart.
+.chart-window-controls {
+  margin-top: $spacer * 0.75;
 }

@@ -50,7 +50,7 @@ const IndexChartModal = ({ show, onHide, chartData, chartOptions, indexName, cha
         <Modal.Title>{indexName}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <div className="index-chart-modal-presets" role="group" aria-label="Period">
+        <div className="chart-window-presets" role="group" aria-label="Period">
           {PRESETS.map((preset) => (
             <Button
               key={preset}
