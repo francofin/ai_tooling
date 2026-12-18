@@ -28,8 +28,9 @@ test('presets count back from the latest label', () => {
 })
 
 test('month-end clamps instead of rolling over', () => {
-  // 1M back from 03-31 is 02-28; rolling over would give 03-03 and skip 03-02.
-  assert.deepEqual(presetRange(['2026-02-27', '2026-03-02', '2026-03-31'], '1M'), [1, 2])
+  // 1M back from 03-31 is 02-28, so the window starts at 03-01. Rolling over to
+  // 03-03 instead would start it at 03-10 ([3, 4]).
+  assert.deepEqual(presetRange(['2026-02-27', '2026-03-01', '2026-03-02', '2026-03-10', '2026-03-31'], '1M'), [1, 4])
 })
 
 test('a window always spans two points when it can', () => {
