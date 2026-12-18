@@ -3,7 +3,7 @@ import { Button, Modal } from 'react-bootstrap'
 import IndexChartView from './IndexChartView'
 import IndexRangeSlider from './IndexRangeSlider'
 import { sliceChartData } from '../../utils/chartRange'
-import { PRESETS, presetRange, fitPriceAxis } from '../../utils/chartPresets.mjs'
+import { PRESETS, presetRange, fitZoomAxes } from '../../utils/chartPresets.mjs'
 
 /**
  * A homepage index chart, opened large, with period buttons and a date slider.
@@ -26,8 +26,9 @@ const IndexChartModal = ({ show, onHide, chartData, chartOptions, indexName, cha
   }, [show, labels.length])
 
   const visible = useMemo(() => sliceChartData(chartData, range), [chartData, range])
-  // Zoomed in, a 0-based price axis would flatten the line; fit it to the window.
-  const options = useMemo(() => fitPriceAxis(chartOptions), [chartOptions])
+  // Fit both axes to the window: price near the data, volume in the bottom third.
+  const visibleVolumes = visible.datasets.find((d) => d.yAxisID === 'yVolume')?.data
+  const options = useMemo(() => fitZoomAxes(chartOptions, visibleVolumes), [chartOptions, visibleVolumes])
 
   const pickPreset = (preset) => {
     setRange(presetRange(labels, preset))

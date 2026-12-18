@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRESETS, presetRange, hasVolume, fitPriceAxis } from './chartPresets.mjs'
+import { PRESETS, presetRange, hasVolume, fitZoomAxes } from './chartPresets.mjs'
 
 const L = [
   '2025-12-30',
@@ -50,16 +50,28 @@ test('hasVolume is true only with a non-zero value', () => {
   assert.equal(hasVolume([0, 5]), true)
 })
 
-test('fitPriceAxis lets the price axis start near the data, not at 0', () => {
+test('fitZoomAxes lets the price axis start near the data, not at 0', () => {
   const options = {
     responsive: true,
     scales: { y: { position: 'left', title: { text: 'Price' } }, yVolume: { position: 'right' } },
   }
-  const fitted = fitPriceAxis(options)
+  const fitted = fitZoomAxes(options, [])
   assert.equal(fitted.scales.y.beginAtZero, false)
   assert.equal(fitted.scales.y.grace, '5%')
   assert.equal(fitted.scales.y.position, 'left')
-  assert.deepEqual(fitted.scales.yVolume, { position: 'right' }) // volume still starts at 0
   assert.equal(options.scales.y.beginAtZero, undefined) // the card's options are not changed
-  assert.equal(fitPriceAxis(null), null)
+  assert.equal(fitZoomAxes(null, [1]), null)
+})
+
+test('fitZoomAxes keeps volume bars in the bottom third of the window', () => {
+  const options = { scales: { y: {}, yVolume: { position: 'right' } } }
+  const fitted = fitZoomAxes(options, [2e9, 6e9, null, 4e9])
+  assert.equal(fitted.scales.yVolume.max, 18e9) // 3 x the tallest visible bar
+  assert.equal(fitted.scales.yVolume.position, 'right')
+  assert.equal(options.scales.yVolume.max, undefined)
+})
+
+test('fitZoomAxes leaves volume alone when there is none to fit', () => {
+  assert.equal(fitZoomAxes({ scales: { y: {} } }, [5]).scales.yVolume, undefined) // no volume axis
+  assert.equal(fitZoomAxes({ scales: { y: {}, yVolume: {} } }, [0, null]).scales.yVolume.max, undefined)
 })

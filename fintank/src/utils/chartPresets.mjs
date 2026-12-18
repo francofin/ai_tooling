@@ -57,16 +57,27 @@ export const presetRange = (labels, preset) => {
 export const hasVolume = (volumes) => Array.isArray(volumes) && volumes.some((v) => Number(v) > 0)
 
 /**
- * Chart options with the price axis (`y`) fitted to the data instead of
- * starting at 0. In a bar/line chart Chart.js anchors linear axes at 0, which
- * flattens an index that moves a few percent. Volume keeps its 0 base.
+ * Chart options for the zoomed pop-up, fitted to the visible window.
+ *
+ * - Price (`y`) starts near the data instead of at 0. In a bar/line chart
+ *   Chart.js anchors linear axes at 0, which flattens an index that moves a
+ *   few percent.
+ * - Volume (`yVolume`, when present) tops out at 3x the tallest visible bar,
+ *   so the bars stay in the bottom third under the price line.
+ *
  * Returns a copy; the card's own options are left as they are.
+ *
+ * @param options  Chart.js options as built by `useIndexCharter`
+ * @param volumes  the volume values in the visible window
  */
-export const fitPriceAxis = (options) => {
+export const fitZoomAxes = (options, volumes) => {
   if (!options) return options
-  const scales = options.scales ?? {}
-  return {
-    ...options,
-    scales: { ...scales, y: { ...scales.y, beginAtZero: false, grace: '5%' } },
+  const scales = { ...(options.scales ?? {}) }
+  scales.y = { ...scales.y, beginAtZero: false, grace: '5%' }
+
+  const tallest = Math.max(0, ...(volumes ?? []).map((v) => Number(v) || 0))
+  if (scales.yVolume && tallest > 0) {
+    scales.yVolume = { ...scales.yVolume, max: tallest * 3 }
   }
+  return { ...options, scales }
 }
