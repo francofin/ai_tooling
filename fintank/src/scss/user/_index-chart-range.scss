@@ -41,3 +41,55 @@
     color: rgba($body-color, 0.65);
   }
 }
+
+// --- Homepage index card: click to open large --------------------------
+
+.index-chart-card {
+  position: relative;
+  cursor: pointer;
+  border-radius: $border-radius;
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  & .index-chart-card-expand {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    z-index: 1;
+    color: $gray-600;
+    opacity: 0.6;
+    transition: opacity 0.15s ease-in-out;
+  }
+  &:hover .index-chart-card-expand,
+  &:focus-visible .index-chart-card-expand {
+    opacity: 1;
+  }
+}
+
+// --- Index chart pop-up -------------------------------------------------
+// The modal renders in a portal at the end of <body>, outside `.profile-page`,
+// so it brings its own light surface: Chart.js paints dark-on-transparent and
+// needs one (see the `.index-chart-panel` note in `_profile-page.scss`).
+
+.modal-dialog.index-chart-modal {
+  max-width: min(80vw, 1400px);
+
+  @media (max-width: 767.98px) {
+    max-width: 100%;
+  }
+
+  & .modal-content {
+    background-color: #f8f9fa;
+    color: $body-color;
+  }
+}
+
+.index-chart-modal-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacer * 0.375;
+  margin-bottom: $spacer * 0.75;
+}
