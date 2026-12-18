@@ -1,0 +1,95 @@
+// Shared by the research post index chart (`Markets/IndexChartPicker`) and the
+// homepage chart pop-up (`Homepage/IndexChartModal`). Top level, not under
+// `.profile-page`: the homepage and the modal portal sit outside it.
+
+// Date-range slider under the chart. `react-range` is headless, so the track
+// and thumbs are styled entirely here. The track sits inside a taller hit area
+// so it stays easy to grab without drawing a thick bar.
+.index-chart-range {
+  padding: $spacer * 0.75 $spacer * 0.5 0;
+
+  & .index-chart-range-track-hit {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+  }
+  & .index-chart-range-track {
+    height: 0.25rem;
+    width: 100%;
+    border-radius: 0.125rem;
+    align-self: center;
+  }
+  & .index-chart-range-thumb {
+    height: 1rem;
+    width: 1rem;
+    border-radius: 50%;
+    background-color: $white;
+    border: 2px solid $primary;
+    box-shadow: 0 1px 3px rgba($black, 0.3);
+    outline: none;
+
+    &:focus-visible,
+    &.is-dragged {
+      box-shadow: 0 0 0 0.2rem rgba($primary, 0.35);
+    }
+  }
+  & .index-chart-range-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: $spacer * 0.25;
+    font-size: 0.75rem;
+    color: rgba($body-color, 0.65);
+  }
+}
+
+// --- Homepage index card: click to open large --------------------------
+
+.index-chart-card {
+  position: relative;
+  cursor: pointer;
+  border-radius: $border-radius;
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  & .index-chart-card-expand {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    z-index: 1;
+    color: $gray-600;
+    opacity: 0.6;
+    transition: opacity 0.15s ease-in-out;
+  }
+  &:hover .index-chart-card-expand,
+  &:focus-visible .index-chart-card-expand {
+    opacity: 1;
+  }
+}
+
+// --- Index chart pop-up -------------------------------------------------
+// The modal renders in a portal at the end of <body>, outside `.profile-page`,
+// so it brings its own light surface: Chart.js paints dark-on-transparent and
+// needs one (see the `.index-chart-panel` note in `_profile-page.scss`).
+
+.modal-dialog.index-chart-modal {
+  max-width: min(80vw, 1400px);
+
+  @media (max-width: 767.98px) {
+    max-width: 100%;
+  }
+
+  & .modal-content {
+    background-color: #f8f9fa;
+    color: $body-color;
+  }
+}
+
+.index-chart-modal-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacer * 0.375;
+  margin-bottom: $spacer * 0.75;
+}

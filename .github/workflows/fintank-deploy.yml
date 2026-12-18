@@ -96,6 +96,8 @@ jobs:
         run: TZ=America/Toronto node --test fintank/src/utils/calendarDate.test.mjs
       - name: Earnings notes page helpers test
         run: node --test fintank/src/utils/earningsNotesPage.test.mjs
+      - name: Chart preset helpers test
+        run: node --test fintank/src/utils/chartPresets.test.mjs
 
   build:
     needs: test
