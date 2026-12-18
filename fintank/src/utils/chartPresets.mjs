@@ -9,7 +9,10 @@
 /** Button order in the chart pop-up. */
 export const PRESETS = ['1M', '3M', '6M', 'YTD', '1Y', 'All']
 
-const MONTHS_BACK = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 }
+/** Button order on stock and ETF pages, whose history can reach back to 1999. */
+export const DETAIL_PRESETS = ['1M', '3M', '6M', 'YTD', '1Y', '5Y', '10Y', 'All']
+
+const MONTHS_BACK = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12, '5Y': 60, '10Y': 120 }
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -80,4 +83,17 @@ export const fitZoomAxes = (options, volumes) => {
     scales.yVolume = { ...scales.yVolume, max: tallest * 3 }
   }
   return { ...options, scales }
+}
+
+/**
+ * The inclusive `[start, end]` slice of one series, clamped to its length.
+ * A null range gives a copy of everything; a missing series gives `[]`.
+ */
+export const sliceWindow = (values, range) => {
+  if (!Array.isArray(values)) return []
+  if (!range) return values.slice()
+  const last = values.length - 1
+  const lo = Math.max(0, Math.min(range[0], last))
+  const hi = Math.max(lo, Math.min(range[1], last))
+  return values.slice(lo, hi + 1)
 }
