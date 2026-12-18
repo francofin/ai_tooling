@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { indexMappings } from '../utils/IndexMappings'
 import { fetcher } from '../utils/helpers'
+import { hasVolume } from '../utils/chartPresets.mjs'
 
 export const useIndexCharter = (index) => {
   const [chartData, setChartData] = useState({ labels: [], datasets: [] })
@@ -26,6 +27,36 @@ export const useIndexCharter = (index) => {
 
         setIndexName(name)
 
+        // FMP sends volume 0 on every day for some indexes (Russell 1000, VIX,
+        // Treasury yields). An all-zero series would draw an empty 0-1 axis and
+        // a "Volume" legend entry, so both are left out.
+        const showVolume = hasVolume(volumes)
+
+        const volumeDataset = {
+          type: 'bar',
+          label: 'Volume',
+          data: volumes,
+          backgroundColor: 'rgba(180,180,180,0.4)',
+          yAxisID: 'yVolume',
+          barPercentage: 1.0,
+          categoryPercentage: 1.0,
+        }
+
+        const volumeScale = {
+          type: 'linear',
+          position: 'right',
+          grid: {
+            drawOnChartArea: false,
+          },
+          ticks: {
+            callback: (value) => {
+              if (value >= 1e9) return `${value / 1e9}B`
+              if (value >= 1e6) return `${value / 1e6}M`
+              return value
+            },
+          },
+        }
+
         setChartData({
           labels,
           datasets: [
@@ -39,15 +70,7 @@ export const useIndexCharter = (index) => {
               yAxisID: 'y',
               tension: 0.25,
             },
-            {
-              type: 'bar',
-              label: 'Volume',
-              data: volumes,
-              backgroundColor: 'rgba(180,180,180,0.4)',
-              yAxisID: 'yVolume',
-              barPercentage: 1.0,
-              categoryPercentage: 1.0,
-            },
+            ...(showVolume ? [volumeDataset] : []),
           ],
         })
 
@@ -100,20 +123,7 @@ export const useIndexCharter = (index) => {
                 text: 'Price',
               },
             },
-            yVolume: {
-              type: 'linear',
-              position: 'right',
-              grid: {
-                drawOnChartArea: false,
-              },
-              ticks: {
-                callback: (value) => {
-                  if (value >= 1e9) return `${value / 1e9}B`
-                  if (value >= 1e6) return `${value / 1e6}M`
-                  return value
-                },
-              },
-            },
+            ...(showVolume ? { yVolume: volumeScale } : {}),
             x: {
               ticks: {
                 maxTicksLimit: 8,
