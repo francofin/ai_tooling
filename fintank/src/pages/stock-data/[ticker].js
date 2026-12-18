@@ -13,6 +13,8 @@ import {
 } from 'chart.js'
 import StockHeader from '@componentsLegacy/StockDetail/StockHeader'
 import PriceChart from '@componentsLegacy/StockDetail/PriceChart'
+import DateWindowControls from '@componentsLegacy/StockDetail/DateWindowControls'
+import { useDateWindow } from '@hooks/useDateWindow'
 import MomentumCharts from '@componentsLegacy/StockDetail/MomentumCharts'
 import StatementsSection from '@componentsLegacy/StockDetail/StatementsSection'
 import AnalystView from '@componentsLegacy/StockDetail/AnalystView'
@@ -115,8 +117,11 @@ const UnknownSymbol = ({ ticker }) => (
   </section>
 )
 
-const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) =>
-  unknownSymbol ? (
+const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }) => {
+  // One date window for the price chart and the momentum panels.
+  const dateWindow = useDateWindow(dates)
+
+  return unknownSymbol ? (
     <UnknownSymbol ticker={unknownSymbol} />
   ) : (
     <section>
@@ -145,7 +150,9 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
                   </div>
 
                   {series ? (
-                    <PriceChart dates={dates} series={series} />
+                    <PriceChart dates={dates} series={series} range={dateWindow.range}>
+                      <DateWindowControls dates={dates} dateWindow={dateWindow} />
+                    </PriceChart>
                   ) : (
                     <div className="text-block">
                       <p className="text-muted">No price history available for {symbol}.</p>
@@ -162,7 +169,7 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
               </Row>
             </div>
 
-            {series && <MomentumCharts dates={dates} series={series} />}
+            {series && <MomentumCharts dates={dates} series={series} range={dateWindow.range} />}
 
             <StatementsSection symbol={symbol} />
             <p className="mt-4">
@@ -177,5 +184,6 @@ const StockDetail = ({ symbol, profile, dates, series, asOfDate, unknownSymbol }
       </Container>
     </section>
   )
+}
 
 export default StockDetail
