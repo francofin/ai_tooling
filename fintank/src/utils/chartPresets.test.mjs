@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRESETS, presetRange, hasVolume } from './chartPresets.mjs'
+import { PRESETS, presetRange, hasVolume, fitPriceAxis } from './chartPresets.mjs'
 
 const L = [
   '2025-12-30',
@@ -48,4 +48,18 @@ test('hasVolume is true only with a non-zero value', () => {
   assert.equal(hasVolume([]), false)
   assert.equal(hasVolume([0, 0, null]), false)
   assert.equal(hasVolume([0, 5]), true)
+})
+
+test('fitPriceAxis lets the price axis start near the data, not at 0', () => {
+  const options = {
+    responsive: true,
+    scales: { y: { position: 'left', title: { text: 'Price' } }, yVolume: { position: 'right' } },
+  }
+  const fitted = fitPriceAxis(options)
+  assert.equal(fitted.scales.y.beginAtZero, false)
+  assert.equal(fitted.scales.y.grace, '5%')
+  assert.equal(fitted.scales.y.position, 'left')
+  assert.deepEqual(fitted.scales.yVolume, { position: 'right' }) // volume still starts at 0
+  assert.equal(options.scales.y.beginAtZero, undefined) // the card's options are not changed
+  assert.equal(fitPriceAxis(null), null)
 })

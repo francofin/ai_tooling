@@ -55,3 +55,18 @@ export const presetRange = (labels, preset) => {
 
 /** True when at least one volume value is a non-zero number. */
 export const hasVolume = (volumes) => Array.isArray(volumes) && volumes.some((v) => Number(v) > 0)
+
+/**
+ * Chart options with the price axis (`y`) fitted to the data instead of
+ * starting at 0. In a bar/line chart Chart.js anchors linear axes at 0, which
+ * flattens an index that moves a few percent. Volume keeps its 0 base.
+ * Returns a copy; the card's own options are left as they are.
+ */
+export const fitPriceAxis = (options) => {
+  if (!options) return options
+  const scales = options.scales ?? {}
+  return {
+    ...options,
+    scales: { ...scales, y: { ...scales.y, beginAtZero: false, grace: '5%' } },
+  }
+}
