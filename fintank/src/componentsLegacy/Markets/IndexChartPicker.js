@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Form } from 'react-bootstrap'
-import { Range, getTrackBackground } from 'react-range'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -13,6 +12,7 @@ import {
   Legend,
 } from 'chart.js'
 import IndexChartView from '../Homepage/IndexChartView'
+import IndexRangeSlider from '../Homepage/IndexRangeSlider'
 import { useIndexCharter } from '../../hooks/useIndexChart'
 import { indexChartMaps } from '../../utils/IndexMappings'
 import { sliceChartData, fullRange } from '../../utils/chartRange'
@@ -21,9 +21,6 @@ import { sliceChartData, fullRange } from '../../utils/chartRange'
 // does this in `IndexChartsSection`; registering is idempotent, so doing it here
 // too lets this component stand alone on a page that never mounts that section.
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend)
-
-const TRACK_FILL = '#0d6efd'
-const TRACK_REST = '#d5d8dc'
 
 /**
  * One homepage index chart at a time, with a dropdown to pick the index and a
@@ -52,10 +49,6 @@ const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = 'Ind
 
   const visible = useMemo(() => sliceChartData(chartData, range), [chartData, range])
 
-  // A one-point window gives Chart.js nothing to draw a line between, so the
-  // handles are kept at least one step apart.
-  const sliderReady = range !== null && pointCount > 1
-
   return (
     <div className="index-chart-picker">
       <Form.Group controlId="index-chart-picker-select" className="mb-3">
@@ -78,50 +71,7 @@ const IndexChartPicker = ({ defaultIndex = indexChartMaps[0].value, label = 'Ind
       <div className="index-chart-panel">
         <IndexChartView chartData={visible} chartOptions={chartOptions} indexName={indexName} loading={loading} />
 
-        {sliderReady && (
-          <div className="index-chart-range">
-            <Range
-              step={1}
-              min={0}
-              max={pointCount - 1}
-              values={range}
-              onChange={setRange}
-              renderTrack={({ props, children }) => (
-                <div
-                  onMouseDown={props.onMouseDown}
-                  onTouchStart={props.onTouchStart}
-                  className="index-chart-range-track-hit"
-                >
-                  <div
-                    ref={props.ref}
-                    className="index-chart-range-track"
-                    style={{
-                      background: getTrackBackground({
-                        values: range,
-                        colors: [TRACK_REST, TRACK_FILL, TRACK_REST],
-                        min: 0,
-                        max: pointCount - 1,
-                      }),
-                    }}
-                  >
-                    {children}
-                  </div>
-                </div>
-              )}
-              renderThumb={({ props, isDragged }) => (
-                <div
-                  {...props}
-                  className={`index-chart-range-thumb${isDragged ? ' is-dragged' : ''}`}
-                  style={props.style}
-                />
-              )}
-            />
-            <div className="index-chart-range-labels">
-              <span>{labels[range[0]]}</span>
-              <span>{labels[range[1]]}</span>
-            </div>
-          </div>
-        )}
+        <IndexRangeSlider labels={labels} range={range} onChange={setRange} />
       </div>
     </div>
   )

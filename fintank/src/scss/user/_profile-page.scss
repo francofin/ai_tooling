@@ -397,46 +397,6 @@
     }
   }
 
-  // Date-range slider under the chart. `react-range` is headless, so the track
-  // and thumbs are styled entirely here. The track sits inside a taller hit area
-  // so it stays easy to grab without drawing a thick bar.
-  & .index-chart-range {
-    padding: $spacer * 0.75 $spacer * 0.5 0;
-
-    & .index-chart-range-track-hit {
-      display: flex;
-      align-items: center;
-      height: 1.5rem;
-    }
-    & .index-chart-range-track {
-      height: 0.25rem;
-      width: 100%;
-      border-radius: 0.125rem;
-      align-self: center;
-    }
-    & .index-chart-range-thumb {
-      height: 1rem;
-      width: 1rem;
-      border-radius: 50%;
-      background-color: $white;
-      border: 2px solid $primary;
-      box-shadow: 0 1px 3px rgba($black, 0.3);
-      outline: none;
-
-      &:focus-visible,
-      &.is-dragged {
-        box-shadow: 0 0 0 0.2rem rgba($primary, 0.35);
-      }
-    }
-    & .index-chart-range-labels {
-      display: flex;
-      justify-content: space-between;
-      margin-top: $spacer * 0.25;
-      font-size: 0.75rem;
-      color: rgba($body-color, 0.65);
-    }
-  }
-
   // --- HUD utility shims -------------------------------------------------
 
   // Bootstrap already emits `.text-opacity-*` / `.bg-opacity-*`, which only set the
