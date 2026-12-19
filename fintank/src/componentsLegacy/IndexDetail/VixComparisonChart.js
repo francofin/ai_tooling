@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
-import { Line } from 'react-chartjs-2'
+import TrendLine from '@componentsLegacy/TrendLine'
 
 import SectionUnavailable from './SectionUnavailable'
 import { useIndexComparison } from '@hooks/useIndexComparison'
@@ -50,7 +50,7 @@ const VixComparisonChart = ({ slug, baseTitle }) => {
         <Row className="pt-3">
           <Col lg="12">
             {chart ? (
-              <Line options={dualAxisOptions} data={chart} height={100} width={200} />
+              <TrendLine options={dualAxisOptions} data={chart} />
             ) : (
               <SectionUnavailable message="Volatility comparison is loading or unavailable." />
             )}

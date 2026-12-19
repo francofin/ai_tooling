@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Container, Row, Col, Nav } from 'react-bootstrap'
-import { Line } from 'react-chartjs-2'
+import TrendLine from '@componentsLegacy/TrendLine'
 
 import OptionSelect from './OptionSelect'
 import SectionUnavailable from './SectionUnavailable'
@@ -156,7 +156,7 @@ const PeerComparisonSection = ({ slug, peers, baseTitle }) => {
             {!error && !isLoading && !chart && (
               <SectionUnavailable message={`No ${metric.label.toLowerCase()} data overlaps these two indexes.`} />
             )}
-            {chart && <Line options={lineOptions} data={chart.data} height={100} width={200} />}
+            {chart && <TrendLine options={lineOptions} data={chart.data} />}
           </Col>
         </Row>
       </Container>

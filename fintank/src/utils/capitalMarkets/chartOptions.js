@@ -8,12 +8,14 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js'
+import { dateTicks } from '@utils/chartTicks.mjs'
 
 // Registered once here and imported for its side effect. The old EquityCharts /
 // EconomicCharts each ran their own identical ChartJS.register() call.
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
 
 export const indexLineOptions = {
+  scales: { x: { ticks: dateTicks() } },
   responsive: true,
   plugins: {
     legend: {

@@ -15,7 +15,7 @@ const RecentTrades = ({ trades, locked }) => {
       {locked ? (
         <LockedCard what="Every buy and sell, each month" />
       ) : trades ? (
-        <Table size="sm">
+        <Table size="sm" responsive>
           <thead>
             <tr>
               <th>Date</th>

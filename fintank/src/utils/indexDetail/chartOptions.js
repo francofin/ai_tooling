@@ -18,6 +18,7 @@ const percentTick = (value) => `${Number(value).toFixed(1)}%`
 export const percentLineOptions = {
   ...indexLineOptions,
   scales: {
+    ...indexLineOptions.scales,
     y: {
       ticks: { callback: percentTick },
     },
@@ -29,6 +30,7 @@ export const dualAxisOptions = {
   ...indexLineOptions,
   interaction: { mode: 'index', intersect: false },
   scales: {
+    ...indexLineOptions.scales,
     y: {
       type: 'linear',
       display: true,

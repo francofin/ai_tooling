@@ -1,5 +1,6 @@
 import React from 'react'
 import { Row, Col, Badge } from 'react-bootstrap'
+import ClampedText from './ClampedText'
 import WatchlistButton from './WatchlistButton'
 
 const formatNumber = (value) => (value ? Intl.NumberFormat().format(value) : null)
@@ -54,12 +55,12 @@ const StockHeader = ({ profile, asOfDate }) => {
       {profile.description && (
         <>
           <h6 className="mb-3">Company Profile</h6>
-          <p className="text-muted fw-light">{profile.description}</p>
+          <ClampedText key={profile.symbol}>{profile.description}</ClampedText>
         </>
       )}
 
       {profile.website && (
-        <a href={profile.website} target="_blank" rel="noreferrer" className="text-sm">
+        <a href={profile.website} target="_blank" rel="noreferrer" className="text-sm text-break">
           {profile.website}
         </a>
       )}

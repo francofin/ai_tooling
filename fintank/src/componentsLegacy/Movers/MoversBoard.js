@@ -18,7 +18,7 @@ const MoverTable = ({ title, rows, n, emptyText, direction }) => {
           <thead>
             <tr>
               <th>Symbol</th>
-              <th>Name</th>
+              <th className="d-none d-md-table-cell">Name</th>
               <th className="text-end">Price</th>
               <th className="text-end">Change</th>
               <th className="text-end">Volume</th>
@@ -31,8 +31,9 @@ const MoverTable = ({ title, rows, n, emptyText, direction }) => {
                 <tr key={row.symbol}>
                   <td className="mover-symbol">
                     <Link href={`/stock-data/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link>
+                    <div className="mover-name-below d-md-none">{name}</div>
                   </td>
-                  <td className="mover-name" title={name}>
+                  <td className="mover-name d-none d-md-table-cell" title={name}>
                     {name}
                   </td>
                   <td className="text-end mover-num">

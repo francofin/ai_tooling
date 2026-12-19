@@ -46,13 +46,13 @@ const NewsPost = (props) => {
             {post.title}
           </a>
         </h5>
-        <p className="text-gray-500 text-sm my-3">
+        <p className="news-date text-gray-500 text-sm my-3">
           <FontAwesomeIcon icon={faClock} className="me-2" />
           {formatArticleDate(post)}
         </p>
-        <p className="my-2 text-muted text-sm">{stripHtml(post.content).substring(0, 115) + '...'}</p>
+        <p className="news-teaser my-2 text-muted text-sm">{stripHtml(post.content).substring(0, 115) + '...'}</p>
         <a href={articleUrl} target="_blank" rel="noopener noreferrer" onClick={handleOpen}>
-          <Button className="ps-0" variant="link">
+          <Button className="news-more ps-0" variant="link">
             Read more <FontAwesomeIcon icon={faLongArrowAltRight} />
           </Button>
         </a>

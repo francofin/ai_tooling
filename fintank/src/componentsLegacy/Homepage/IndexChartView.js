@@ -24,7 +24,7 @@ const IndexChartView = ({ chartData, chartOptions, indexName, loading, chartType
       </div>
       {latestPrice != null && (
         <div
-          className="fw-bold"
+          className="index-chart-banner fw-bold"
           style={{
             background: positive ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)',
             border: `1px solid ${color}`,

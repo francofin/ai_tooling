@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { indexMappings } from '../utils/IndexMappings'
 import { fetcher } from '../utils/helpers'
 import { hasVolume } from '../utils/chartPresets.mjs'
+import { dateTicks } from '../utils/chartTicks.mjs'
 
 export const useIndexCharter = (index) => {
   const [chartData, setChartData] = useState({ labels: [], datasets: [] })
@@ -50,8 +51,8 @@ export const useIndexCharter = (index) => {
           },
           ticks: {
             callback: (value) => {
-              if (value >= 1e9) return `${value / 1e9}B`
-              if (value >= 1e6) return `${value / 1e6}M`
+              if (value >= 1e9) return `${Number((value / 1e9).toFixed(1))}B`
+              if (value >= 1e6) return `${Number((value / 1e6).toFixed(1))}M`
               return value
             },
           },
@@ -125,9 +126,7 @@ export const useIndexCharter = (index) => {
             },
             ...(showVolume ? { yVolume: volumeScale } : {}),
             x: {
-              ticks: {
-                maxTicksLimit: 8,
-              },
+              ticks: dateTicks(8),
             },
           },
         })

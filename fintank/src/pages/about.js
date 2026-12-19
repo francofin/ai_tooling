@@ -206,7 +206,7 @@ const About = () => (
 
     <section className="py-6">
       <Container>
-        <Row className="align-items-center g-5">
+        <Row className="align-items-center gy-5 gx-lg-5">
           <Col lg={4} className="text-center">
             <div className="about-founder-photo">
               <Image

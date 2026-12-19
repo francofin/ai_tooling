@@ -35,7 +35,8 @@ export const fmtTimestamp = (ts) =>
 export const fmtPercent = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`)
 
 /**
- * The card's field list, in card order, as `[label, value]` pairs.
+ * The card's field list, in card order, as `[label, value]` pairs. Indexes come
+ * with a market cap of 0, which means none, so it is left out.
  *
  * Entries whose underlying value is absent are dropped, mirroring the card's
  * per-field null guards — crypto quotes carry marketCap and the index quotes
@@ -47,7 +48,7 @@ export const quoteDetailRows = (quote) => {
     ['High', quote.dayHigh, fmtPrice, '$'],
     ['52W Low', quote.yearLow, fmtPrice, '$'],
     ['52W High', quote.yearHigh, fmtPrice, '$'],
-    ['Mkt Cap', quote.marketCap, fmtMarketCap, ''],
+    ['Mkt Cap', quote.marketCap || null, fmtMarketCap, ''],
     ['50D Avg', quote.priceAvg50, fmtPrice, '$'],
     ['200D Avg', quote.priceAvg200, fmtPrice, '$'],
     ['EPS', quote.eps, (v) => v.toFixed(2), ''],

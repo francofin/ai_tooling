@@ -1,3 +1,5 @@
+import { dateTicks } from '../../utils/chartTicks.mjs'
+
 /**
  * Shared chart styling for the stock detail page.
  *
@@ -44,7 +46,7 @@ export const baseOptions = ({ valueFormat = (v) => v, zeroLine = null } = {}) =>
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: TICK_COLOR, maxTicksLimit: 8, autoSkip: true },
+      ticks: { color: TICK_COLOR, ...dateTicks(8), autoSkip: true },
     },
     y: {
       grid: { color: GRID_COLOR, drawBorder: false },

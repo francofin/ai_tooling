@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
-import { Line } from 'react-chartjs-2'
+import TrendLine from '@componentsLegacy/TrendLine'
 
 import SectionUnavailable from './SectionUnavailable'
 import { buildPriceChart, hasValues, SERIES_COLORS } from '@utils/indexDetail/chartBuilders'
@@ -34,7 +34,7 @@ const IndexPriceChart = ({ title, dates, series }) => {
         <Row className="pt-3">
           <Col lg="12">
             {chart ? (
-              <Line options={indexLineOptions} data={chart} height={100} width={200} />
+              <TrendLine options={indexLineOptions} data={chart} />
             ) : (
               <SectionUnavailable message="Price history is unavailable for this index." />
             )}

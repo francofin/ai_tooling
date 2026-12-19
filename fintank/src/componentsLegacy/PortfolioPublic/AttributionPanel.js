@@ -16,11 +16,18 @@ const ContributorTable = ({ rows, title }) => (
         {rows.map((r) => (
           <tr key={r.symbol}>
             <td className="fw-semibold">{r.symbol}</td>
-            <td>{r.name}</td>
-            <td className="text-muted fs-13px">
+            <td className="wide-cell">
+              {r.name}
+              <div className="d-md-none text-muted fs-13px">
+                {placeName(r.country)} · {r.sector}
+              </div>
+            </td>
+            <td className="d-none d-md-table-cell text-muted fs-13px">
               {placeName(r.country)} · {r.sector}
             </td>
-            <td className={`text-end ${r.contrib >= 0 ? 'text-success' : 'text-danger'}`}>{pts(r.contrib)}</td>
+            <td className={`text-end text-nowrap ${r.contrib >= 0 ? 'text-success' : 'text-danger'}`}>
+              {pts(r.contrib)}
+            </td>
           </tr>
         ))}
       </tbody>

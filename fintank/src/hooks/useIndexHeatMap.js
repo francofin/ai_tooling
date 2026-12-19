@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/router'
 import { fetcher } from '../utils/helpers'
 
@@ -22,6 +22,7 @@ import { fetcher } from '../utils/helpers'
  * cost with every tile still labelled, which is the better trade.
  */
 const MAX_TILES_PER_SIDE = 250 // top 250 + bottom 250, Russell universes only
+const PHONE_TILES_PER_SIDE = 25 // any universe: 500 tiles on a phone are too small to read or tap
 
 // Keys come from `constituentIndexMaps` in utils/IndexMappings.js.
 const CAPPED_UNIVERSES = new Set(['r2000', 'rmicro'])
@@ -38,25 +39,23 @@ const CAPPED_UNIVERSES = new Set(['r2000', 'rmicro'])
  *
  * Returns the tiles to draw plus what was left out, for the disclosure.
  */
-export const capHeatMapTiles = (rows, universe, perSide = MAX_TILES_PER_SIDE) => {
+export const capHeatMapTiles = (rows, universe, isPhone = false) => {
+  const perSide = isPhone ? PHONE_TILES_PER_SIDE : MAX_TILES_PER_SIDE
   const all = Array.isArray(rows) ? rows : []
-  if (!CAPPED_UNIVERSES.has(universe) || all.length <= perSide * 2) {
-    return { tiles: all, total: all.length, omitted: 0, capped: false }
+  if ((!isPhone && !CAPPED_UNIVERSES.has(universe)) || all.length <= perSide * 2) {
+    return { tiles: all, disclosure: null }
   }
   return {
     tiles: [...all.slice(0, perSide), ...all.slice(-perSide)],
-    total: all.length,
-    omitted: all.length - perSide * 2,
-    capped: true,
+    disclosure: { total: all.length, omitted: all.length - perSide * 2, perSide },
   }
 }
 
-export const useIndexHeatMaps = (index, initialIndexName) => {
+export const useIndexHeatMaps = (index, initialIndexName, isPhone = false) => {
   const [loading, setLoading] = useState(true)
-  const [series, setSeries] = useState([])
+  const [heatMap, setHeatMap] = useState({ rows: [], universe: index })
   const [options, setOptions] = useState(undefined)
   const [indexUniverseData, setIndexUniverseData] = useState([])
-  const [disclosure, setDisclosure] = useState(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -70,18 +69,7 @@ export const useIndexHeatMaps = (index, initialIndexName) => {
 
         setIndexUniverseData(universeData)
 
-        const { tiles, total, omitted, capped } = capHeatMapTiles(heatMapData, index)
-        setSeries([{ data: tiles }])
-        setDisclosure(
-          capped
-            ? {
-                total,
-                omitted,
-                shown: tiles.length,
-                perSide: MAX_TILES_PER_SIDE,
-              }
-            : null,
-        )
+        setHeatMap({ rows: heatMapData, universe: index })
 
         setOptions({
           legend: { show: false },
@@ -94,7 +82,7 @@ export const useIndexHeatMaps = (index, initialIndexName) => {
             events: {
               dataPointSelection: function (event, chartContext, config) {
                 const symbol = config.w.config.series[0]?.data[config.dataPointIndex]?.x
-                if (symbol) router.push(`/stocks/${symbol}`)
+                if (symbol) router.push(`/stock-data/${encodeURIComponent(symbol)}`)
               },
             },
           },
@@ -139,6 +127,12 @@ export const useIndexHeatMaps = (index, initialIndexName) => {
     }
     fetchData()
   }, [index, initialIndexName])
+
+  // Capped here rather than in the fetch, so turning a phone does not refetch.
+  const { series, disclosure } = useMemo(() => {
+    const capped = capHeatMapTiles(heatMap.rows, heatMap.universe, isPhone)
+    return { series: [{ data: capped.tiles }], disclosure: capped.disclosure }
+  }, [heatMap, isPhone])
 
   return { options, series, loading, indexUniverseData, disclosure }
 }

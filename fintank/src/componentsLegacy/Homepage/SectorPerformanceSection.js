@@ -37,15 +37,13 @@ const SectorPerformanceSection = () => {
           {sectorData.sectors.map((sector, index) => (
             <Col
               key={index}
-              xs="4"
+              xs="6"
+              md="4"
               lg="3"
               xl="3"
               className={`px-0 ${index === sectorData.sectors.length ? 'd-none d-lg-block d-xl-none' : ''}`}
             >
-              <div
-                style={{ minHeight: '260px' }}
-                className="d-flex align-items-center dark-overlay hover-scale-bg-image"
-              >
+              <div className="sector-tile d-flex align-items-center dark-overlay hover-scale-bg-image">
                 <Image
                   src={`/images/stockPerformance/${
                     parseFloat(sector.averageChange) > 0 ? 'stock-up.jpg' : 'stock-down-3.jpg'
