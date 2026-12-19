@@ -1,13 +1,13 @@
-import React, { useMemo } from "react"
-import { Container, Row, Col } from "react-bootstrap"
-import { Line } from "react-chartjs-2"
+import React, { useMemo } from 'react'
+import { Container, Row, Col } from 'react-bootstrap'
+import { Line } from 'react-chartjs-2'
 
-import SectionUnavailable from "./SectionUnavailable"
-import { useIndexComparison } from "@hooks/useIndexComparison"
-import { buildDualAxisChart, hasValues } from "@utils/indexDetail/chartBuilders"
-import { dualAxisOptions } from "@utils/indexDetail/chartOptions"
+import SectionUnavailable from './SectionUnavailable'
+import { useIndexComparison } from '@hooks/useIndexComparison'
+import { buildDualAxisChart, hasValues } from '@utils/indexDetail/chartBuilders'
+import { dualAxisOptions } from '@utils/indexDetail/chartOptions'
 
-const VIX_KEY = "vix"
+const VIX_KEY = 'vix'
 
 /**
  * Index level against the CBOE Volatility Index.
@@ -28,7 +28,7 @@ const VixComparisonChart = ({ slug, baseTitle }) => {
       base: price.base,
       peer: price.peer,
       baseLabel: baseTitle,
-      peerLabel: comparison.peer?.title ?? "CBOE Volatility Index",
+      peerLabel: comparison.peer?.title ?? 'CBOE Volatility Index',
     })
   }, [comparison, baseTitle])
 
@@ -40,13 +40,11 @@ const VixComparisonChart = ({ slug, baseTitle }) => {
         <div className="text-block">
           <h6 className="mb-3">{baseTitle} Relative to the CBOE Volatility Index (VIX)</h6>
           <p className="text-muted fw-light">
-            The VIX measures expected market volatility from the implied volatility of
-            S&amp;P 500 index options. Reading an index against it helps gauge short-term
-            sentiment and how certain market participants are. The relationship is not
-            exact, but markets tend to move inversely to the VIX: a rising VIX usually
-            accompanies falling equity prices. Readings above 25 indicate a volatile
-            market, and higher still points to real uncertainty about direction. It is one
-            indicator among many, not a forecast.
+            The VIX measures expected market volatility from the implied volatility of S&amp;P 500 index options.
+            Reading an index against it helps gauge short-term sentiment and how certain market participants are. The
+            relationship is not exact, but markets tend to move inversely to the VIX: a rising VIX usually accompanies
+            falling equity prices. Readings above 25 indicate a volatile market, and higher still points to real
+            uncertainty about direction. It is one indicator among many, not a forecast.
           </p>
         </div>
         <Row className="pt-3">

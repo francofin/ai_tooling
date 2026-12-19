@@ -1,6 +1,6 @@
 // src/componentsLegacy/Homepage/IndexChartsSection.js
-import React from "react"
-import { Container, Row, Col } from "react-bootstrap"
+import React from 'react'
+import { Container, Row, Col } from 'react-bootstrap'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,9 +11,9 @@ import {
   Title,
   Tooltip,
   Legend,
-} from "chart.js"
-import IndexChartCard from "./IndexChartCard"
-import { indexChartMaps } from "../../utils/IndexMappings"
+} from 'chart.js'
+import IndexChartCard from './IndexChartCard'
+import { indexChartMaps } from '../../utils/IndexMappings'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend)
 

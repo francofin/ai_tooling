@@ -1,10 +1,10 @@
-import React, { useState } from "react"
-import Link from "next/link"
-import { Container, Row, Col } from "react-bootstrap"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faAngleDoubleRight } from "@fortawesome/free-solid-svg-icons"
-import NewsPost from "../NewsPost"
-import ArticleModal from "../ArticleModal"
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { Container, Row, Col } from 'react-bootstrap'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faAngleDoubleRight } from '@fortawesome/free-solid-svg-icons'
+import NewsPost from '../NewsPost'
+import ArticleModal from '../ArticleModal'
 
 const NewsSection = ({ articles, data }) => {
   const [activePost, setActivePost] = useState(null)

@@ -1,32 +1,30 @@
-import React from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
-import WatchlistButton from './WatchlistButton';
+import React from 'react'
+import { Row, Col, Badge } from 'react-bootstrap'
+import WatchlistButton from './WatchlistButton'
 
 const formatAum = (value) => {
-  if (!value) return null;
+  if (!value) return null
   const units = [
     [1e12, 'T'],
     [1e9, 'B'],
     [1e6, 'M'],
-  ];
+  ]
   for (const [size, suffix] of units) {
-    if (value >= size) return `$${(value / size).toFixed(1)}${suffix}`;
+    if (value >= size) return `$${(value / size).toFixed(1)}${suffix}`
   }
-  return `$${Intl.NumberFormat().format(value)}`;
-};
+  return `$${Intl.NumberFormat().format(value)}`
+}
 
 const formatDate = (value) => {
-  if (!value) return null;
+  if (!value) return null
   // `new Date('2020-09-18')` is parsed as UTC midnight, so rendering it in any
   // timezone behind UTC lands on the 17th. Build the date from its parts so it
   // stays the calendar day the API reported.
-  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const parsed = parts
-    ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]))
-    : new Date(value);
-  if (Number.isNaN(parsed.valueOf())) return value;
-  return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-};
+  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  const parsed = parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : new Date(value)
+  if (Number.isNaN(parsed.valueOf())) return value
+  return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+}
 
 /**
  * The ETF twin of StockHeader. A fund has no CEO, no employee count and no
@@ -50,7 +48,7 @@ const EtfHeader = ({ profile, asOfDate }) => {
       label: 'Avg Volume',
       value: Intl.NumberFormat().format(profile.volume_avg),
     },
-  ].filter(Boolean);
+  ].filter(Boolean)
 
   return (
     <div className="text-block">
@@ -63,9 +61,7 @@ const EtfHeader = ({ profile, asOfDate }) => {
             <WatchlistButton symbol={profile.symbol} />
           </div>
           <div className="text-muted text-uppercase mb-3">
-            {[profile.exchange_short_name, profile.country, profile.currency]
-              .filter(Boolean)
-              .join(' · ')}
+            {[profile.exchange_short_name, profile.country, profile.currency].filter(Boolean).join(' · ')}
           </div>
         </Col>
         <Col lg="3" className="text-lg-end">
@@ -98,7 +94,7 @@ const EtfHeader = ({ profile, asOfDate }) => {
         </a>
       )}
     </div>
-  );
-};
+  )
+}
 
-export default EtfHeader;
+export default EtfHeader

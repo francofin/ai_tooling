@@ -1,17 +1,17 @@
-import React, { useMemo, useState } from "react"
-import { Container, Row, Col, Nav } from "react-bootstrap"
-import { Line } from "react-chartjs-2"
+import React, { useMemo, useState } from 'react'
+import { Container, Row, Col, Nav } from 'react-bootstrap'
+import { Line } from 'react-chartjs-2'
 
-import OptionSelect from "./OptionSelect"
-import SectionUnavailable from "./SectionUnavailable"
-import { useIndexComparison } from "@hooks/useIndexComparison"
+import OptionSelect from './OptionSelect'
+import SectionUnavailable from './SectionUnavailable'
+import { useIndexComparison } from '@hooks/useIndexComparison'
 import {
   METRICS,
   DEFAULT_METRIC_ID,
   getMetric,
   availableFrequencies,
   isPercentMetric,
-} from "@utils/indexDetail/metrics"
+} from '@utils/indexDetail/metrics'
 import {
   SERIES_COLORS,
   buildDualAxisChart,
@@ -19,12 +19,8 @@ import {
   buildPairChart,
   hasValues,
   needsDualAxis,
-} from "@utils/indexDetail/chartBuilders"
-import {
-  dualAxisOptions,
-  indexLineOptions,
-  percentLineOptions,
-} from "@utils/indexDetail/chartOptions"
+} from '@utils/indexDetail/chartBuilders'
+import { dualAxisOptions, indexLineOptions, percentLineOptions } from '@utils/indexDetail/chartOptions'
 
 /**
  * This index against a peer, across every comparison metric.
@@ -43,10 +39,7 @@ const PeerComparisonSection = ({ slug, peers, baseTitle }) => {
   const { comparison, error, isLoading } = useIndexComparison(slug, peerKey)
 
   const metric = getMetric(metricId)
-  const options = useMemo(
-    () => availableFrequencies(metric, comparison?.metrics),
-    [metric, comparison]
-  )
+  const options = useMemo(() => availableFrequencies(metric, comparison?.metrics), [metric, comparison])
   // Frequency is remembered per metric, so switching tabs and back does not
   // reset the choice. Falls back to the first option the payload actually has.
   const frequency = frequencies[metric.id] ?? options[0]?.value
@@ -56,11 +49,10 @@ const PeerComparisonSection = ({ slug, peers, baseTitle }) => {
     const series = frequency ? family?.[frequency] : null
     if (!series) return null
 
-    const peerLabel = comparison?.peer?.title ?? "Comparison"
-    const frequencyLabel =
-      metric.frequencies.find((option) => option.value === frequency)?.label ?? ""
+    const peerLabel = comparison?.peer?.title ?? 'Comparison'
+    const frequencyLabel = metric.frequencies.find((option) => option.value === frequency)?.label ?? ''
 
-    if (metric.shape === "pair") {
+    if (metric.shape === 'pair') {
       if (!hasValues(series.base) && !hasValues(series.peer)) return null
       const seriesLabels = {
         base: `${baseTitle} ${frequencyLabel}`,
@@ -146,19 +138,12 @@ const PeerComparisonSection = ({ slug, peers, baseTitle }) => {
                   label="Frequency"
                   options={options}
                   value={frequency}
-                  onChange={(value) =>
-                    setFrequencies((current) => ({ ...current, [metric.id]: value }))
-                  }
+                  onChange={(value) => setFrequencies((current) => ({ ...current, [metric.id]: value }))}
                 />
               )}
             </div>
 
-            <Nav
-              variant="tabs"
-              className="mb-3"
-              activeKey={metric.id}
-              onSelect={(key) => key && setMetricId(key)}
-            >
+            <Nav variant="tabs" className="mb-3" activeKey={metric.id} onSelect={(key) => key && setMetricId(key)}>
               {METRICS.map((entry) => (
                 <Nav.Item key={entry.id}>
                   <Nav.Link eventKey={entry.id}>{entry.label}</Nav.Link>
@@ -166,20 +151,12 @@ const PeerComparisonSection = ({ slug, peers, baseTitle }) => {
               ))}
             </Nav>
 
-            {error && (
-              <SectionUnavailable message="This comparison could not be loaded. Try another index." />
-            )}
-            {!error && isLoading && (
-              <p className="text-muted fw-light">Loading comparison…</p>
-            )}
+            {error && <SectionUnavailable message="This comparison could not be loaded. Try another index." />}
+            {!error && isLoading && <p className="text-muted fw-light">Loading comparison…</p>}
             {!error && !isLoading && !chart && (
-              <SectionUnavailable
-                message={`No ${metric.label.toLowerCase()} data overlaps these two indexes.`}
-              />
+              <SectionUnavailable message={`No ${metric.label.toLowerCase()} data overlaps these two indexes.`} />
             )}
-            {chart && (
-              <Line options={lineOptions} data={chart.data} height={100} width={200} />
-            )}
+            {chart && <Line options={lineOptions} data={chart.data} height={100} width={200} />}
           </Col>
         </Row>
       </Container>

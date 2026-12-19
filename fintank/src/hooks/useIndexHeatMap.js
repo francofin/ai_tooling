@@ -1,6 +1,6 @@
-import React, {useState, useEffect} from 'react';
-import { useRouter } from 'next/router';
-import {fetcher} from '../utils/helpers';
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/router'
+import { fetcher } from '../utils/helpers'
 
 /**
  * Treemap render cost, measured in headless Chromium against this exact
@@ -21,7 +21,7 @@ import {fetcher} from '../utils/helpers';
  * map. Capping the two Russells at 250 a side gets them to roughly the S&P's
  * cost with every tile still labelled, which is the better trade.
  */
-const MAX_TILES_PER_SIDE = 250   // top 250 + bottom 250, Russell universes only
+const MAX_TILES_PER_SIDE = 250 // top 250 + bottom 250, Russell universes only
 
 // Keys come from `constituentIndexMaps` in utils/IndexMappings.js.
 const CAPPED_UNIVERSES = new Set(['r2000', 'rmicro'])
@@ -52,93 +52,93 @@ export const capHeatMapTiles = (rows, universe, perSide = MAX_TILES_PER_SIDE) =>
 }
 
 export const useIndexHeatMaps = (index, initialIndexName) => {
-    const [loading, setLoading] = useState(true)
-    const [series, setSeries] = useState([])
-    const [options, setOptions] = useState(undefined)
-    const [indexUniverseData, setIndexUniverseData] = useState([])
-    const [disclosure, setDisclosure] = useState(null)
-    const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [series, setSeries] = useState([])
+  const [options, setOptions] = useState(undefined)
+  const [indexUniverseData, setIndexUniverseData] = useState([])
+  const [disclosure, setDisclosure] = useState(null)
+  const router = useRouter()
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                setLoading(true);
-                const baseUrl = `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/constituent-returns/${index}/`
-                const indexDataPack = await fetcher(baseUrl);
-                const universeData = indexDataPack?.universe_data || []
-                const heatMapData = indexDataPack?.heat_map || []
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const baseUrl = `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/constituent-returns/${index}/`
+        const indexDataPack = await fetcher(baseUrl)
+        const universeData = indexDataPack?.universe_data || []
+        const heatMapData = indexDataPack?.heat_map || []
 
-                setIndexUniverseData(universeData)
+        setIndexUniverseData(universeData)
 
-                const {tiles, total, omitted, capped} = capHeatMapTiles(heatMapData, index)
-                setSeries([{data: tiles}])
-                setDisclosure(
-                  capped
-                    ? {
-                        total,
-                        omitted,
-                        shown: tiles.length,
-                        perSide: MAX_TILES_PER_SIDE,
-                      }
-                    : null
-                )
+        const { tiles, total, omitted, capped } = capHeatMapTiles(heatMapData, index)
+        setSeries([{ data: tiles }])
+        setDisclosure(
+          capped
+            ? {
+                total,
+                omitted,
+                shown: tiles.length,
+                perSide: MAX_TILES_PER_SIDE,
+              }
+            : null,
+        )
 
-                setOptions({
-                  legend: { show: false },
-                  chart: {
-                    height: 350,
-                    type: 'treemap',
-                    toolbar: { show: false },
-                    background: '#ffffff',
-                    foreColor: '#000000',
-                    events: {
-                      dataPointSelection: function(event, chartContext, config) {
-                        const symbol = config.w.config.series[0]?.data[config.dataPointIndex]?.x
-                        if (symbol) router.push(`/stocks/${symbol}`)
-                      }
-                    }
-                  },
-                  title: {
-                    text: `${initialIndexName} Stock Performance`,
-                    align: 'left',
-                    style: { color: '#000000' }
-                  },
-                  dataLabels: {
-                    enabled: true,
-                    style: { fontSize: '12px' },
-                    formatter: function(text, op) {
-                      return [text, `${op.value}%`]
-                    },
-                    offsetY: -4
-                  },
-                  plotOptions: {
-                    treemap: {
-                      enableShades: false,
-                      colorScale: {
-                        ranges: [
-                          { from: -9999,   to: -6,      color: '#5a0a10' },
-                          { from: -5.9999, to: -3,      color: '#3d0912' },
-                          { from: -2.9999, to: -0.0001, color: '#3d0912' },
-                          { from: -0.0001, to: 0.0001,  color: '#1c1c1e' },
-                          { from: 0.0001,  to: 3,       color: '#0d3a18' },
-                          { from: 3.0001,  to: 9999,    color: '#0d4a1f' },
-                        ]
-                      }
-                    }
-                  },
-                  tooltip: {
-                    theme: 'dark',
-                    y: { formatter: (value) => `${value}%` }
-                  }
-                })
-            } catch (error) {
-                console.error("Error fetching heat map data:", error);
-            } finally {
-                setLoading(false)
-            }
-        }
-        fetchData()
-    }, [index, initialIndexName]);
+        setOptions({
+          legend: { show: false },
+          chart: {
+            height: 350,
+            type: 'treemap',
+            toolbar: { show: false },
+            background: '#ffffff',
+            foreColor: '#000000',
+            events: {
+              dataPointSelection: function (event, chartContext, config) {
+                const symbol = config.w.config.series[0]?.data[config.dataPointIndex]?.x
+                if (symbol) router.push(`/stocks/${symbol}`)
+              },
+            },
+          },
+          title: {
+            text: `${initialIndexName} Stock Performance`,
+            align: 'left',
+            style: { color: '#000000' },
+          },
+          dataLabels: {
+            enabled: true,
+            style: { fontSize: '12px' },
+            formatter: function (text, op) {
+              return [text, `${op.value}%`]
+            },
+            offsetY: -4,
+          },
+          plotOptions: {
+            treemap: {
+              enableShades: false,
+              colorScale: {
+                ranges: [
+                  { from: -9999, to: -6, color: '#5a0a10' },
+                  { from: -5.9999, to: -3, color: '#3d0912' },
+                  { from: -2.9999, to: -0.0001, color: '#3d0912' },
+                  { from: -0.0001, to: 0.0001, color: '#1c1c1e' },
+                  { from: 0.0001, to: 3, color: '#0d3a18' },
+                  { from: 3.0001, to: 9999, color: '#0d4a1f' },
+                ],
+              },
+            },
+          },
+          tooltip: {
+            theme: 'dark',
+            y: { formatter: (value) => `${value}%` },
+          },
+        })
+      } catch (error) {
+        console.error('Error fetching heat map data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
+  }, [index, initialIndexName])
 
-    return { options, series, loading, indexUniverseData, disclosure }
+  return { options, series, loading, indexUniverseData, disclosure }
 }
