@@ -33,7 +33,7 @@ exchanges = {'nas':{'index_name':'NASDAQ'},
              'tsx':{'index_name':'TSX'}, 
              'lse':{'index_name':'LSE'}}
 # Add auto retry and fall back
-home_index_cache = "home:index_performance:v1"
+home_index_cache = "home:index_performance:v2"
 home_etf_cache = "home:etf_performance:v1"
 home_crypto_cache = "home:crypto_performance:v1"
 # v2: the slim payload below. Bumped so a cached v1 blob (every Stock field,
@@ -78,7 +78,7 @@ def get_all_stock_names():
     return context
 
 def get_index_performance():  
-    home_page_indexes="DX-Y.NYB,^DJITR,^XNDX,^FTSE,^IXIC,^OVX,^GVZ,^VVIX,^VXSLV,^NMX0530,^FTMC,^RUITR,^RUTTR,^RUATR,^SP500TR,^TYX,^FVX,^TNX,^GSPTSE,^VIX,^DJI,^FCHI,^N225,^HSI,TX60.TS"   
+    home_page_indexes="DX-Y.NYB,^DJITR,^XNDX,^FTSE,^IXIC,^OVX,^GVZ,^VVIX,^VXSLV,^NMX0530,^FTMC,^RUITR,^RUTTR,^RUATR,^SP500TR,^TYX,^FVX,^TNX,^GSPTSE,^VIX,^DJI,^FCHI,^N225,^HSI,TX60.TS,^GSPC,^RUT"   
     data = batch_quotes(split_symbols(home_page_indexes))
     context = {
         "data": data,

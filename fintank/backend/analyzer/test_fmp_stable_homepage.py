@@ -42,6 +42,9 @@ class HomepageStableTests(TestCase):
         symbols = get.call_args.kwargs["params"]["symbols"]
         self.assertIn("^GSPTSE", symbols.split(","))
         self.assertIn("TX60.TS", symbols.split(","))
+        # The homepage ticker leads with these two price indexes.
+        self.assertIn("^GSPC", symbols.split(","))
+        self.assertIn("^RUT", symbols.split(","))
         self.assertFalse(any(c.isspace() for c in symbols))
         self.assertEqual(result["data"][0]["changesPercentage"], 0.5)
 

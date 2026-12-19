@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowTrendUp, faArrowTrendDown } from '@fortawesome/free-solid-svg-icons'
 import { useHomeIndex } from '../../hooks/useHomeIndex'
+import { indexHref } from '../../utils/marketTicker.mjs'
 
 const IndexReturnsSidePanel = () => {
   const { data: response } = useHomeIndex()
@@ -40,7 +41,7 @@ const IndexReturnsSidePanel = () => {
         const positive = item.changesPercentage >= 0
         const isLast = i === items.length - 1
         return (
-          <Link key={item.symbol} href={`/index-chart/${item.symbol}`} legacyBehavior>
+          <Link key={item.symbol} href={indexHref(item.symbol)} legacyBehavior>
             <a
               className="text-decoration-none d-flex align-items-center px-3 py-3"
               style={{

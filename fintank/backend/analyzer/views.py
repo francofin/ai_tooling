@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 data_getter = GetData()
 
-home_index_cache = "home:index_performance:v1"
+home_index_cache = "home:index_performance:v2"
 
 @api_view(['GET'])
 def get_all_stock_names_available(request):
