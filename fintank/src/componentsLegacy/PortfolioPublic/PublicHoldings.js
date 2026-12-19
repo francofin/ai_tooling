@@ -24,8 +24,8 @@ const PublicHoldings = ({ holdings, subscriber }) => {
               <tr>
                 <th>Symbol</th>
                 <th>Name</th>
-                <th>Country</th>
-                <th>Sector</th>
+                <th className="d-none d-md-table-cell">Country</th>
+                <th className="d-none d-md-table-cell">Sector</th>
                 <th className="text-end">Weight</th>
               </tr>
             </thead>
@@ -33,9 +33,14 @@ const PublicHoldings = ({ holdings, subscriber }) => {
               {rows.map((r) => (
                 <tr key={r.symbol}>
                   <td>{r.symbol}</td>
-                  <td>{r.name}</td>
-                  <td>{placeName(r.country)}</td>
-                  <td>{r.sector}</td>
+                  <td className="wide-cell">
+                    {r.name}
+                    <div className="d-md-none text-muted fs-13px">
+                      {placeName(r.country)} · {r.sector}
+                    </div>
+                  </td>
+                  <td className="d-none d-md-table-cell">{placeName(r.country)}</td>
+                  <td className="d-none d-md-table-cell">{r.sector}</td>
                   <td className="text-end">{formatPct(r.weight)}</td>
                 </tr>
               ))}

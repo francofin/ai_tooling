@@ -1,6 +1,6 @@
-import React, {useState, useEffect} from 'react';
-import { useRouter } from 'next/router';
-import {fetcher} from '../utils/helpers';
+import { useState, useEffect, useMemo } from 'react'
+import { useRouter } from 'next/router'
+import { fetcher } from '../utils/helpers'
 
 /**
  * Treemap render cost, measured in headless Chromium against this exact
@@ -21,7 +21,8 @@ import {fetcher} from '../utils/helpers';
  * map. Capping the two Russells at 250 a side gets them to roughly the S&P's
  * cost with every tile still labelled, which is the better trade.
  */
-const MAX_TILES_PER_SIDE = 250   // top 250 + bottom 250, Russell universes only
+const MAX_TILES_PER_SIDE = 250 // top 250 + bottom 250, Russell universes only
+const PHONE_TILES_PER_SIDE = 25 // any universe: 500 tiles on a phone are too small to read or tap
 
 // Keys come from `constituentIndexMaps` in utils/IndexMappings.js.
 const CAPPED_UNIVERSES = new Set(['r2000', 'rmicro'])
@@ -38,107 +39,100 @@ const CAPPED_UNIVERSES = new Set(['r2000', 'rmicro'])
  *
  * Returns the tiles to draw plus what was left out, for the disclosure.
  */
-export const capHeatMapTiles = (rows, universe, perSide = MAX_TILES_PER_SIDE) => {
+export const capHeatMapTiles = (rows, universe, isPhone = false) => {
+  const perSide = isPhone ? PHONE_TILES_PER_SIDE : MAX_TILES_PER_SIDE
   const all = Array.isArray(rows) ? rows : []
-  if (!CAPPED_UNIVERSES.has(universe) || all.length <= perSide * 2) {
-    return { tiles: all, total: all.length, omitted: 0, capped: false }
+  if ((!isPhone && !CAPPED_UNIVERSES.has(universe)) || all.length <= perSide * 2) {
+    return { tiles: all, disclosure: null }
   }
   return {
     tiles: [...all.slice(0, perSide), ...all.slice(-perSide)],
-    total: all.length,
-    omitted: all.length - perSide * 2,
-    capped: true,
+    disclosure: { total: all.length, omitted: all.length - perSide * 2, perSide },
   }
 }
 
-export const useIndexHeatMaps = (index, initialIndexName) => {
-    const [loading, setLoading] = useState(true)
-    const [series, setSeries] = useState([])
-    const [options, setOptions] = useState(undefined)
-    const [indexUniverseData, setIndexUniverseData] = useState([])
-    const [disclosure, setDisclosure] = useState(null)
-    const router = useRouter()
+export const useIndexHeatMaps = (index, initialIndexName, isPhone = false) => {
+  const [loading, setLoading] = useState(true)
+  const [heatMap, setHeatMap] = useState({ rows: [], universe: index })
+  const [options, setOptions] = useState(undefined)
+  const [indexUniverseData, setIndexUniverseData] = useState([])
+  const router = useRouter()
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                setLoading(true);
-                const baseUrl = `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/constituent-returns/${index}/`
-                const indexDataPack = await fetcher(baseUrl);
-                const universeData = indexDataPack?.universe_data || []
-                const heatMapData = indexDataPack?.heat_map || []
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const baseUrl = `${process.env.NEXT_PUBLIC_FINTANK_API_URL}/constituent-returns/${index}/`
+        const indexDataPack = await fetcher(baseUrl)
+        const universeData = indexDataPack?.universe_data || []
+        const heatMapData = indexDataPack?.heat_map || []
 
-                setIndexUniverseData(universeData)
+        setIndexUniverseData(universeData)
 
-                const {tiles, total, omitted, capped} = capHeatMapTiles(heatMapData, index)
-                setSeries([{data: tiles}])
-                setDisclosure(
-                  capped
-                    ? {
-                        total,
-                        omitted,
-                        shown: tiles.length,
-                        perSide: MAX_TILES_PER_SIDE,
-                      }
-                    : null
-                )
+        setHeatMap({ rows: heatMapData, universe: index })
 
-                setOptions({
-                  legend: { show: false },
-                  chart: {
-                    height: 350,
-                    type: 'treemap',
-                    toolbar: { show: false },
-                    background: '#ffffff',
-                    foreColor: '#000000',
-                    events: {
-                      dataPointSelection: function(event, chartContext, config) {
-                        const symbol = config.w.config.series[0]?.data[config.dataPointIndex]?.x
-                        if (symbol) router.push(`/stocks/${symbol}`)
-                      }
-                    }
-                  },
-                  title: {
-                    text: `${initialIndexName} Stock Performance`,
-                    align: 'left',
-                    style: { color: '#000000' }
-                  },
-                  dataLabels: {
-                    enabled: true,
-                    style: { fontSize: '12px' },
-                    formatter: function(text, op) {
-                      return [text, `${op.value}%`]
-                    },
-                    offsetY: -4
-                  },
-                  plotOptions: {
-                    treemap: {
-                      enableShades: false,
-                      colorScale: {
-                        ranges: [
-                          { from: -9999,   to: -6,      color: '#5a0a10' },
-                          { from: -5.9999, to: -3,      color: '#3d0912' },
-                          { from: -2.9999, to: -0.0001, color: '#3d0912' },
-                          { from: -0.0001, to: 0.0001,  color: '#1c1c1e' },
-                          { from: 0.0001,  to: 3,       color: '#0d3a18' },
-                          { from: 3.0001,  to: 9999,    color: '#0d4a1f' },
-                        ]
-                      }
-                    }
-                  },
-                  tooltip: {
-                    theme: 'dark',
-                    y: { formatter: (value) => `${value}%` }
-                  }
-                })
-            } catch (error) {
-                console.error("Error fetching heat map data:", error);
-            } finally {
-                setLoading(false)
-            }
-        }
-        fetchData()
-    }, [index, initialIndexName]);
+        setOptions({
+          legend: { show: false },
+          chart: {
+            height: 350,
+            type: 'treemap',
+            toolbar: { show: false },
+            background: '#ffffff',
+            foreColor: '#000000',
+            events: {
+              dataPointSelection: function (event, chartContext, config) {
+                const symbol = config.w.config.series[0]?.data[config.dataPointIndex]?.x
+                if (symbol) router.push(`/stock-data/${encodeURIComponent(symbol)}`)
+              },
+            },
+          },
+          title: {
+            text: `${initialIndexName} Stock Performance`,
+            align: 'left',
+            style: { color: '#000000' },
+          },
+          dataLabels: {
+            enabled: true,
+            style: { fontSize: '12px' },
+            formatter: function (text, op) {
+              return [text, `${op.value}%`]
+            },
+            offsetY: -4,
+          },
+          plotOptions: {
+            treemap: {
+              enableShades: false,
+              colorScale: {
+                ranges: [
+                  { from: -9999, to: -6, color: '#5a0a10' },
+                  { from: -5.9999, to: -3, color: '#3d0912' },
+                  { from: -2.9999, to: -0.0001, color: '#3d0912' },
+                  { from: -0.0001, to: 0.0001, color: '#1c1c1e' },
+                  { from: 0.0001, to: 3, color: '#0d3a18' },
+                  { from: 3.0001, to: 9999, color: '#0d4a1f' },
+                ],
+              },
+            },
+          },
+          tooltip: {
+            theme: 'dark',
+            y: { formatter: (value) => `${value}%` },
+          },
+        })
+      } catch (error) {
+        console.error('Error fetching heat map data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchData()
+  }, [index, initialIndexName])
 
-    return { options, series, loading, indexUniverseData, disclosure }
+  // Capped here rather than in the fetch, so turning a phone does not refetch.
+  const { series, disclosure } = useMemo(() => {
+    const capped = capHeatMapTiles(heatMap.rows, heatMap.universe, isPhone)
+    return { series: [{ data: capped.tiles }], disclosure: capped.disclosure }
+  }, [heatMap, isPhone])
+
+  return { options, series, loading, indexUniverseData, disclosure }
 }

@@ -1,21 +1,24 @@
-import React from "react"
-import Image from "./CustomImage"
-import { formatArticleDate } from "@utils/newsDate"
+import React from 'react'
+import Image from './CustomImage'
+import { formatArticleDate } from '@utils/newsDate'
 
-import { Card, Button } from "react-bootstrap"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faClock } from "@fortawesome/free-regular-svg-icons"
-import { faLongArrowAltRight } from "@fortawesome/free-solid-svg-icons"
+import { Card, Button } from 'react-bootstrap'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faClock } from '@fortawesome/free-regular-svg-icons'
+import { faLongArrowAltRight } from '@fortawesome/free-solid-svg-icons'
 
 const NewsPost = (props) => {
   const post = props.data
   const onOpen = props.onOpen
   const articleUrl = post.url || post.link
 
-
   // Content is raw HTML from the news API; strip tags so the plain-text teaser
   // never shows tag fragments like "<strong>" or "li>".
-  const stripHtml = (html) => (html || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim()
+  const stripHtml = (html) =>
+    (html || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
 
   const handleOpen = (e) => {
     if (!onOpen) return
@@ -33,25 +36,23 @@ const NewsPost = (props) => {
           height={720}
           layout="intrinsic"
           className="img-fluid card-img-top"
-          loading={props.eager ? "eager" : "lazy"}
+          loading={props.eager ? 'eager' : 'lazy'}
         />
       </a>
       <Card.Body>
-        <span className="text-uppercase text-muted text-sm letter-spacing-2">
-          {post.site}
-        </span>
+        <span className="text-uppercase text-muted text-sm letter-spacing-2">{post.site}</span>
         <h5 className="my-2">
           <a href={articleUrl} className="text-dark" target="_blank" rel="noopener noreferrer" onClick={handleOpen}>
             {post.title}
           </a>
         </h5>
-        <p className="text-gray-500 text-sm my-3">
+        <p className="news-date text-gray-500 text-sm my-3">
           <FontAwesomeIcon icon={faClock} className="me-2" />
           {formatArticleDate(post)}
         </p>
-        <p className="my-2 text-muted text-sm">{stripHtml(post.content).substring(0, 115) + "..."}</p>
+        <p className="news-teaser my-2 text-muted text-sm">{stripHtml(post.content).substring(0, 115) + '...'}</p>
         <a href={articleUrl} target="_blank" rel="noopener noreferrer" onClick={handleOpen}>
-          <Button className="ps-0" variant="link">
+          <Button className="news-more ps-0" variant="link">
             Read more <FontAwesomeIcon icon={faLongArrowAltRight} />
           </Button>
         </a>

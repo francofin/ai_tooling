@@ -17,11 +17,11 @@ const DecisionStories = ({ decisions, subscriber }) => {
             <h6>{STORY_KINDS[kind]}</h6>
             {(decisions[kind] || []).slice(0, subscriber ? 5 : 1).map((s) => (
               <div key={`${s.symbol}-${s.bought}-${s.sold}`} className="border rounded p-2 mb-2">
-                <div className="d-flex justify-content-between">
+                <div className="d-md-flex justify-content-between">
                   <span>
                     <strong>{s.symbol}</strong> <span className="text-muted">{s.name}</span>
                   </span>
-                  <span>
+                  <span className="d-block">
                     <Badge bg="light" text="dark">
                       {placeName(s.country)} · {s.sector}
                     </Badge>{' '}

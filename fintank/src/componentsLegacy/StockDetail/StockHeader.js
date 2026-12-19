@@ -1,25 +1,26 @@
-import React from 'react';
-import { Row, Col, Badge } from 'react-bootstrap';
-import WatchlistButton from './WatchlistButton';
+import React from 'react'
+import { Row, Col, Badge } from 'react-bootstrap'
+import ClampedText from './ClampedText'
+import WatchlistButton from './WatchlistButton'
 
-const formatNumber = (value) => (value ? Intl.NumberFormat().format(value) : null);
+const formatNumber = (value) => (value ? Intl.NumberFormat().format(value) : null)
 
 const formatMarketCap = (value) => {
-  if (!value) return null;
+  if (!value) return null
   const units = [
     [1e12, 'T'],
     [1e9, 'B'],
     [1e6, 'M'],
-  ];
+  ]
   for (const [size, suffix] of units) {
-    if (value >= size) return `$${(value / size).toFixed(1)}${suffix}`;
+    if (value >= size) return `$${(value / size).toFixed(1)}${suffix}`
   }
-  return `$${Intl.NumberFormat().format(value)}`;
-};
+  return `$${Intl.NumberFormat().format(value)}`
+}
 
 const StockHeader = ({ profile, asOfDate }) => {
-  const employees = formatNumber(profile.no_of_employees);
-  const marketCap = formatMarketCap(profile.market_cap);
+  const employees = formatNumber(profile.no_of_employees)
+  const marketCap = formatMarketCap(profile.market_cap)
 
   return (
     <div className="text-block">
@@ -48,25 +49,23 @@ const StockHeader = ({ profile, asOfDate }) => {
         {profile.sector && <li className="list-inline-item me-3">Sector: {profile.sector}</li>}
         {marketCap && <li className="list-inline-item me-3">Market Cap: {marketCap}</li>}
         {employees && <li className="list-inline-item me-3">Employees: {employees}</li>}
-        {profile.beta != null && (
-          <li className="list-inline-item me-3">Beta: {Number(profile.beta).toFixed(2)}</li>
-        )}
+        {profile.beta != null && <li className="list-inline-item me-3">Beta: {Number(profile.beta).toFixed(2)}</li>}
       </ul>
 
       {profile.description && (
         <>
           <h6 className="mb-3">Company Profile</h6>
-          <p className="text-muted fw-light">{profile.description}</p>
+          <ClampedText key={profile.symbol}>{profile.description}</ClampedText>
         </>
       )}
 
       {profile.website && (
-        <a href={profile.website} target="_blank" rel="noreferrer" className="text-sm">
+        <a href={profile.website} target="_blank" rel="noreferrer" className="text-sm text-break">
           {profile.website}
         </a>
       )}
     </div>
-  );
-};
+  )
+}
 
-export default StockHeader;
+export default StockHeader

@@ -1,3 +1,5 @@
+import { dateTicks } from '../../utils/chartTicks.mjs'
+
 /**
  * Shared chart styling for the stock detail page.
  *
@@ -7,12 +9,12 @@
  * is deliberately not one of them -- it is the reference series, drawn in ink so
  * the moving averages read as annotations against it.
  */
-export const SERIES_COLORS = ['#2a78d6', '#eb6834', '#4a3aa7', '#e34948'];
-export const REFERENCE_COLOR = '#0b0b0b';
-export const GRID_COLOR = 'rgba(11, 11, 11, 0.08)';
-export const TICK_COLOR = '#52514e';
+export const SERIES_COLORS = ['#2a78d6', '#eb6834', '#4a3aa7', '#e34948']
+export const REFERENCE_COLOR = '#0b0b0b'
+export const GRID_COLOR = 'rgba(11, 11, 11, 0.08)'
+export const TICK_COLOR = '#52514e'
 
-export const MAX_SERIES = SERIES_COLORS.length;
+export const MAX_SERIES = SERIES_COLORS.length
 
 export const lineDataset = (label, data, color, { reference = false } = {}) => ({
   label,
@@ -24,7 +26,7 @@ export const lineDataset = (label, data, color, { reference = false } = {}) => (
   pointHoverRadius: 4,
   tension: 0.1,
   spanGaps: true,
-});
+})
 
 export const baseOptions = ({ valueFormat = (v) => v, zeroLine = null } = {}) => ({
   responsive: true,
@@ -44,7 +46,7 @@ export const baseOptions = ({ valueFormat = (v) => v, zeroLine = null } = {}) =>
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: TICK_COLOR, maxTicksLimit: 8, autoSkip: true },
+      ticks: { color: TICK_COLOR, ...dateTicks(8), autoSkip: true },
     },
     y: {
       grid: { color: GRID_COLOR, drawBorder: false },
@@ -52,8 +54,8 @@ export const baseOptions = ({ valueFormat = (v) => v, zeroLine = null } = {}) =>
       ...(zeroLine !== null ? { suggestedMin: zeroLine } : {}),
     },
   },
-});
+})
 
-export const asPercent = (v) => (v === null || v === undefined ? '' : `${(v * 100).toFixed(1)}%`);
-export const asRatio = (v) => (v === null || v === undefined ? '' : v.toFixed(2));
-export const asPrice = (v) => (v === null || v === undefined ? '' : `$${v.toFixed(2)}`);
+export const asPercent = (v) => (v === null || v === undefined ? '' : `${(v * 100).toFixed(1)}%`)
+export const asRatio = (v) => (v === null || v === undefined ? '' : v.toFixed(2))
+export const asPrice = (v) => (v === null || v === undefined ? '' : `$${v.toFixed(2)}`)

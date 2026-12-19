@@ -1,0 +1,289 @@
+// Phone layout. Everything here is inside a max-width query, apart from
+// `.trend-chart`, so larger screens are unaffected.
+
+// Line charts drawn by `TrendLine`.
+.trend-chart {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+
+  @include media-breakpoint-down(md) {
+    aspect-ratio: auto;
+    height: 260px;
+  }
+}
+
+// Homepage index charts: a strip to swipe through instead of 15 stacked charts.
+// The next card shows at the edge, so it is clear there is more.
+.index-chart-strip {
+  @include media-breakpoint-down(lg) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.75rem;
+
+    > .col-lg-4 {
+      flex: 0 0 46%;
+      width: 46%;
+      scroll-snap-align: center;
+    }
+  }
+
+  @include media-breakpoint-down(md) {
+    > .col-lg-4 {
+      flex-basis: 88%;
+      width: 88%;
+    }
+  }
+}
+
+// Sector tiles.
+.sector-tile {
+  min-height: 260px;
+
+  @include media-breakpoint-down(md) {
+    min-height: 110px;
+
+    h4 {
+      margin-bottom: 0;
+      font-size: 0.95rem;
+    }
+  }
+}
+
+@include media-breakpoint-down(lg) {
+  .clamped-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+}
+
+.clamped-text-toggle {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+@include media-breakpoint-down(md) {
+  // 6rem and 8rem of padding above and below each section is a third of a phone screen.
+  .py-6,
+  .py-7 {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+
+  .pt-6 {
+    padding-top: 3rem !important;
+  }
+
+  .pb-6 {
+    padding-bottom: 3rem !important;
+  }
+
+  // Leave the first chart visible under the homepage photo.
+  .multi-slider {
+    height: 70vh;
+    min-height: 460px;
+  }
+
+  // Movers: the company name sits under the symbol, so every column fits.
+  .mover-table {
+    > :not(caption) > * > * {
+      padding: 0.5rem 0.4rem;
+    }
+
+    th:first-child,
+    td:first-child {
+      width: 100%;
+      max-width: 0;
+      padding-left: 1rem;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: 1rem;
+    }
+
+    .mover-name-below {
+      overflow: hidden;
+      font-size: 0.75rem;
+      color: $gray-600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  // Homepage news: a small photo beside the headline.
+  .news-compact .card {
+    flex-direction: row;
+
+    > a {
+      position: relative;
+      flex: 0 0 110px;
+      overflow: hidden;
+      border-radius: $border-radius 0 0 $border-radius;
+
+      > span {
+        position: static !important;
+      }
+
+      img {
+        position: absolute !important;
+        inset: 0;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        object-fit: cover;
+        border-radius: 0;
+      }
+    }
+
+    .card-body {
+      min-width: 0;
+      padding: 0.75rem 1rem;
+    }
+
+    h5 {
+      margin: 0.25rem 0 !important;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+
+    .news-date {
+      margin: 0 !important;
+    }
+
+    .news-teaser,
+    .news-more {
+      display: none;
+    }
+  }
+
+  // Keeps the longest index name on one line in the swipe strip.
+  .index-chart-strip .index-chart-banner {
+    font-size: 0.875rem !important;
+  }
+
+  // The name column takes the spare width, so names wrap less.
+  .wide-cell {
+    width: 100%;
+  }
+
+  // Capital Markets commentary behind its "Read more".
+  .phone-folded {
+    display: none;
+  }
+
+  // Index page contributors: four columns on the narrowest phones.
+  .contributor-table {
+    > :not(caption) > * > * {
+      padding-right: 0.1rem;
+      padding-left: 0.1rem;
+    }
+
+    td > div {
+      font-size: 0.75rem;
+    }
+  }
+
+  // Earnings notes: a shallower photo, so about two cards fit on a screen.
+  .note-card-banner {
+    aspect-ratio: 3 / 1 !important;
+
+    // Out of the flow, or the photo's own 16:9 shape keeps the banner tall.
+    > img {
+      position: absolute;
+      inset: 0;
+      height: 100% !important;
+    }
+  }
+}
+
+// The open menu on pages with a photo behind the header. Its default tint let
+// the photo's own text show through the links.
+@include media-breakpoint-down(lg) {
+  .header-absolute .navbar-dark .navbar-collapse {
+    background: #0d0d17 !important;
+  }
+}
+
+// Market ticker: sits over the homepage photo, just under the header. The open
+// menu has a higher z-index and covers it.
+.market-ticker {
+  position: absolute;
+  top: 82px;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: rgba(10, 10, 20, 0.82);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  a {
+    display: block;
+    padding: 0.7rem 0.9rem;
+    color: $white;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+}
+
+.market-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: market-ticker 45s linear infinite;
+
+  // Holds still while a finger, pointer or the keyboard is on it.
+  &:hover,
+  &:active,
+  &:focus-within {
+    animation-play-state: paused;
+  }
+}
+
+.market-ticker-list {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-ticker-label {
+  font-weight: 600;
+}
+
+.market-ticker-up {
+  color: #22c55e;
+}
+
+.market-ticker-down {
+  color: #f87171;
+}
+
+@keyframes market-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+// No movement for people who ask for none: one copy, scrolled by hand.
+@media (prefers-reduced-motion: reduce) {
+  .market-ticker {
+    overflow-x: auto;
+  }
+
+  .market-ticker-track {
+    animation: none;
+  }
+
+  .market-ticker-list[aria-hidden] {
+    display: none;
+  }
+}

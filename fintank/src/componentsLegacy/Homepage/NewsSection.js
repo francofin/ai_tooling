@@ -1,13 +1,17 @@
-import React, { useState } from "react"
-import Link from "next/link"
-import { Container, Row, Col } from "react-bootstrap"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faAngleDoubleRight } from "@fortawesome/free-solid-svg-icons"
-import NewsPost from "../NewsPost"
-import ArticleModal from "../ArticleModal"
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { Button, Container, Row, Col } from 'react-bootstrap'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faAngleDoubleRight } from '@fortawesome/free-solid-svg-icons'
+import NewsPost from '../NewsPost'
+import ArticleModal from '../ArticleModal'
+
+// Phones start with this many; a button shows the rest. Larger screens show all.
+const PHONE_CARDS = 8
 
 const NewsSection = ({ articles, data }) => {
   const [activePost, setActivePost] = useState(null)
+  const [showAll, setShowAll] = useState(false)
 
   if (!articles?.length) return null
 
@@ -26,13 +30,25 @@ const NewsSection = ({ articles, data }) => {
             </Link>
           </Col>
         </Row>
-        <Row>
-          {articles.slice(0, 64).map((post) => (
-            <Col key={post.link} lg="3" sm="6" className="mb-4 hover-animate">
+        <Row className="news-compact">
+          {articles.slice(0, 64).map((post, i) => (
+            <Col
+              key={post.link}
+              lg="3"
+              sm="6"
+              className={`mb-4 hover-animate ${!showAll && i >= PHONE_CARDS ? 'd-none d-md-block' : ''}`}
+            >
               <NewsPost data={post} onOpen={setActivePost} />
             </Col>
           ))}
         </Row>
+        {!showAll && articles.length > PHONE_CARDS && (
+          <div className="text-center d-md-none">
+            <Button variant="outline-primary" onClick={() => setShowAll(true)}>
+              Show more stories
+            </Button>
+          </div>
+        )}
       </Container>
 
       <ArticleModal post={activePost} onHide={() => setActivePost(null)} />

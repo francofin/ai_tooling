@@ -1,16 +1,16 @@
-import React, { useMemo } from "react"
-import { Container, Row, Col } from "react-bootstrap"
-import { Line } from "react-chartjs-2"
+import React, { useMemo } from 'react'
+import { Container, Row, Col } from 'react-bootstrap'
+import TrendLine from '@componentsLegacy/TrendLine'
 
-import SectionUnavailable from "./SectionUnavailable"
-import { buildPriceChart, hasValues, SERIES_COLORS } from "@utils/indexDetail/chartBuilders"
-import { indexLineOptions } from "@utils/indexDetail/chartOptions"
+import SectionUnavailable from './SectionUnavailable'
+import { buildPriceChart, hasValues, SERIES_COLORS } from '@utils/indexDetail/chartBuilders'
+import { indexLineOptions } from '@utils/indexDetail/chartOptions'
 
 // Overlays are drawn only when the payload carries them, so a short-history
 // proxy ETF with no 200-day average simply shows fewer lines.
 const OVERLAYS = [
-  { key: "ma_50", label: "50 Day MA", color: SERIES_COLORS.accent },
-  { key: "ma_200", label: "200 Day MA", color: SERIES_COLORS.neutral },
+  { key: 'ma_50', label: '50 Day MA', color: SERIES_COLORS.accent },
+  { key: 'ma_200', label: '200 Day MA', color: SERIES_COLORS.neutral },
 ]
 
 const IndexPriceChart = ({ title, dates, series }) => {
@@ -20,13 +20,11 @@ const IndexPriceChart = ({ title, dates, series }) => {
       dates,
       price: series.adjClose,
       priceLabel: title,
-      overlays: OVERLAYS.filter((overlay) => hasValues(series[overlay.key])).map(
-        (overlay) => ({
-          label: overlay.label,
-          values: series[overlay.key],
-          color: overlay.color,
-        })
-      ),
+      overlays: OVERLAYS.filter((overlay) => hasValues(series[overlay.key])).map((overlay) => ({
+        label: overlay.label,
+        values: series[overlay.key],
+        color: overlay.color,
+      })),
     })
   }, [dates, series, title])
 
@@ -36,7 +34,7 @@ const IndexPriceChart = ({ title, dates, series }) => {
         <Row className="pt-3">
           <Col lg="12">
             {chart ? (
-              <Line options={indexLineOptions} data={chart} height={100} width={200} />
+              <TrendLine options={indexLineOptions} data={chart} />
             ) : (
               <SectionUnavailable message="Price history is unavailable for this index." />
             )}

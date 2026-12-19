@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import MoversBoard from '../Movers/MoversBoard'
 import { fmtSessionLabel, MARKETS, NO_REASON_COPY } from '../../utils/movers/format.mjs'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { useIndexHeatMaps } from '../../hooks/useIndexHeatMap'
 import { constituentIndexMaps } from '../../utils/IndexMappings'
 
@@ -17,6 +18,8 @@ const MoversSection = ({ moverData, data }) => {
   // breaks hydration; a mounted flag keeps the first render identical.
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
+  const isPhone = useIsPhone()
+  const heatMapHeight = isPhone ? 480 : 750
   const payload = moverData?.[market] ?? null
   const [indexHeatMapValue, setIndexHeatMapValue] = useState(constituentIndexMaps[0].value)
   const [indexHeatMapLabel, setIndexHeatMapLabel] = useState(constituentIndexMaps[0].label)
@@ -25,7 +28,7 @@ const MoversSection = ({ moverData, data }) => {
     series: heatMapSeries,
     loading: heatMapLoading,
     disclosure: heatMapDisclosure,
-  } = useIndexHeatMaps(indexHeatMapValue, indexHeatMapLabel)
+  } = useIndexHeatMaps(indexHeatMapValue, indexHeatMapLabel, isPhone)
 
   return (
     <section className="py-6 bg-gray-100">
@@ -79,8 +82,8 @@ const MoversSection = ({ moverData, data }) => {
             <p className="text-muted small mb-0">
               Showing the {heatMapDisclosure.perSide.toLocaleString()} strongest and{' '}
               {heatMapDisclosure.perSide.toLocaleString()} weakest movers of {heatMapDisclosure.total.toLocaleString()}{' '}
-              constituents. {heatMapDisclosure.omitted.toLocaleString()} names between those extremes are not drawn.
-              Hover any tile for its full quote.
+              constituents. {heatMapDisclosure.omitted.toLocaleString()} names between those extremes are not drawn.{' '}
+              {isPhone ? 'Tap a tile to open the stock.' : 'Hover any tile for its full quote.'}
             </p>
           )}
         </div>
@@ -89,7 +92,7 @@ const MoversSection = ({ moverData, data }) => {
             (heatMapLoading ? (
               <div
                 style={{
-                  height: 750,
+                  height: heatMapHeight,
                   background: '#0d1117',
                   borderRadius: 6,
                   display: 'flex',
@@ -102,11 +105,11 @@ const MoversSection = ({ moverData, data }) => {
                 </Spinner>
               </div>
             ) : heatMapOptions ? (
-              <ReactApexChart options={heatMapOptions} series={heatMapSeries} type="treemap" height={750} />
+              <ReactApexChart options={heatMapOptions} series={heatMapSeries} type="treemap" height={heatMapHeight} />
             ) : (
               <div
                 style={{
-                  height: 750,
+                  height: heatMapHeight,
                   background: '#0d1117',
                   borderRadius: 6,
                   opacity: 0.5,

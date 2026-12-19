@@ -3,6 +3,7 @@ import axios from 'axios'
 import data from '../data/index.json'
 import RichSwiper from '../componentsLegacy/RichSwiper'
 import IndexReturnsSidePanel from '../componentsLegacy/Homepage/IndexReturnsSidePanel'
+import MarketTicker from '../componentsLegacy/Homepage/MarketTicker'
 import IndexChartsSection from '../componentsLegacy/Homepage/IndexChartsSection'
 import SectorPerformanceSection from '../componentsLegacy/Homepage/SectorPerformanceSection'
 import MoversSection from '../componentsLegacy/Homepage/MoversSection'
@@ -71,6 +72,7 @@ const Index = ({ moverData, newsCards }) => {
           priority
         />
         <IndexReturnsSidePanel />
+        <MarketTicker />
       </div>
       <IndexChartsSection />
       <SectorPerformanceSection />

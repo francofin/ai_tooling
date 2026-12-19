@@ -39,11 +39,11 @@ const contribution = (value) => {
 const ContributorTable = ({ title, rows }) => (
   <Col md="6" className="mb-3">
     <h6 className="mb-2">{title}</h6>
-    <Table size="sm" responsive className="mb-0 small">
+    <Table size="sm" responsive className="contributor-table mb-0 small">
       <thead>
         <tr>
           <th>Symbol</th>
-          <th>Sector</th>
+          <th className="d-none d-md-table-cell">Sector</th>
           <th className="text-end">Start weight</th>
           <th className="text-end">Return</th>
           <th className="text-end">Contribution</th>
@@ -54,8 +54,9 @@ const ContributorTable = ({ title, rows }) => (
           <tr key={row.symbol}>
             <td>
               <Link href={`/stock-data/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link>
+              <div className="d-md-none text-muted">{row.sector ?? 'Unclassified'}</div>
             </td>
-            <td className="text-muted">{row.sector ?? 'Unclassified'}</td>
+            <td className="d-none d-md-table-cell text-muted">{row.sector ?? 'Unclassified'}</td>
             <td className="text-end">{format(row.weight_start_pct)}%</td>
             <td className="text-end">{signed(row.return_pct, 1)}%</td>
             <td className="text-end">{contribution(row.contribution_pp)}</td>

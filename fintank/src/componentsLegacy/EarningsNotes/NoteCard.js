@@ -71,7 +71,7 @@ const NoteCard = ({ company, eager = false, onOpen }) => {
       onKeyDown={onKeyDown}
       style={{ cursor: 'pointer' }}
     >
-      <div className="position-relative bg-gray-200" style={{ aspectRatio: '16 / 9' }}>
+      <div className="note-card-banner position-relative bg-gray-200" style={{ aspectRatio: '16 / 9' }}>
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element -- already card-sized WebP (scripts/earnings_card_photos.py)
           <img

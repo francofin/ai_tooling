@@ -50,6 +50,16 @@ export async function getStaticProps() {
   }
 }
 
+const QuoteRange = ({ label, low, high }) =>
+  low == null || high == null ? null : (
+    <div className="d-flex justify-content-between text-sm text-muted">
+      <span>{label}</span>
+      <span>
+        ${fmtPrice(low)} – ${fmtPrice(high)}
+      </span>
+    </div>
+  )
+
 const KnowledgeBase = (props) => {
   const { data: indexData } = useIndex()
   const { data: etfData } = useEtfPerformance()
@@ -72,8 +82,6 @@ const KnowledgeBase = (props) => {
       )
     }
   }, [indexData, etfData, cryptoData, universeData])
-
-  console.log(cryptoData)
 
   return (
     <React.Fragment>
@@ -113,9 +121,36 @@ const KnowledgeBase = (props) => {
         <Container>
           <Row className="py-5 pt-lg-0 mt-lg-n5">
             {allIndexData?.map((block) => (
-              <Col key={block.symbol} lg="4" className="mb-4 text-center">
+              <Col key={block.symbol} lg="4" className="mb-3 mb-md-4 text-center">
                 <Card className="border-0 shadow-sm hover-animate h-100">
-                  <Card.Body className="p-4">
+                  {/* Phones get a compact row per quote; the full card runs to half a screen each. */}
+                  <Card.Body className="d-md-none p-3 text-start">
+                    <div className="d-flex justify-content-between align-items-start gap-3">
+                      <div>
+                        <h6 className="mb-0">{block.name}</h6>
+                        <span className="text-muted text-sm">{block.symbol}</span>
+                      </div>
+                      <div className="text-end text-nowrap">
+                        <div className="fw-semibold">${fmtPrice(block.price)}</div>
+                        <div className="text-sm" style={{ color: block.changesPercentage > 0 ? 'green' : 'red' }}>
+                          {block.changesPercentage > 0 ? '+' : ''}
+                          {block.changesPercentage?.toFixed(2)}%
+                        </div>
+                      </div>
+                    </div>
+                    <QuoteRange label="Day" low={block.dayLow} high={block.dayHigh} />
+                    <QuoteRange label="52 weeks" low={block.yearLow} high={block.yearHigh} />
+                    {block.marketCap > 0 && (
+                      <div className="d-flex justify-content-between text-sm text-muted">
+                        <span>Market cap</span>
+                        <span>{fmtMarketCap(block.marketCap)}</span>
+                      </div>
+                    )}
+                    {block.timestamp != null && (
+                      <div className="text-muted text-end text-xs mt-1">{fmtTimestamp(block.timestamp)}</div>
+                    )}
+                  </Card.Body>
+                  <Card.Body className="d-none d-md-block p-4">
                     <div className="mb-2">
                       {block.changesPercentage > 0 ? (
                         <FontAwesomeIcon icon={faArrowTrendUp} size="2x" style={{ color: 'green' }} />
@@ -141,7 +176,7 @@ const KnowledgeBase = (props) => {
                       {block.yearHigh != null && <span>52W High: ${fmtPrice(block.yearHigh)}</span>}
                     </div>
 
-                    {block.marketCap != null && (
+                    {block.marketCap > 0 && (
                       <p className="text-muted text-sm mb-1">Mkt Cap: {fmtMarketCap(block.marketCap)}</p>
                     )}
                     {block.priceAvg50 != null && (
