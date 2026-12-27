@@ -315,6 +315,42 @@ export const statsSummary = (summary, benchmarks, benchKey) => {
 }
 
 /**
+ * Under a year of live record, per-year figures and ratios from a few days mislead (one week can annualise
+ * to +150%). The live column then keeps only the total return since inception and the worst fall.
+ * `performance` is the chart view: each live part starts at 1 at inception.
+ */
+export const shortLiveStats = (summary, performance) => {
+  if (!summary?.stats || !performance) return summary
+  const { dates = [], segment = [] } = performance
+  const liveDates = dates.filter((_, i) => segment[i] === 'live')
+  if (!liveDates.length || yearsBetween(liveDates[0], liveDates[liveDates.length - 1]) >= 1) return summary
+  const total = (values) => {
+    const live = dates.map((_, i) => (segment[i] === 'live' ? values?.[i] : null)).filter(isNum)
+    return live.length && live[0] !== 0 ? live[live.length - 1] / live[0] - 1 : null
+  }
+  const cut = (stats, side) =>
+    Object.fromEntries(
+      Object.entries(stats || {}).map(([ccy, block]) => [
+        ccy,
+        block?.live
+          ? {
+              ...block,
+              live: { total_return: total(performance[ccy]?.[side]), max_drawdown: block.live.max_drawdown ?? null },
+            }
+          : block,
+      ]),
+    )
+  return {
+    ...summary,
+    stats: cut(summary.stats, 'portfolio'),
+    benchmark: summary.benchmark
+      ? { ...summary.benchmark, stats: cut(summary.benchmark.stats, 'benchmark') }
+      : summary.benchmark,
+    liveShort: true,
+  }
+}
+
+/**
  * One continuous benchmark line on the performance dates. The blend is the file's own benchmark column,
  * whose live part restarts at 1 like the portfolio's, so it is chained; a single ETF is continuous already.
  */

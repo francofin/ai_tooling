@@ -29,6 +29,7 @@ import {
   heroLabels,
   lockedSections,
   phase,
+  shortLiveStats,
   statsSummary,
   trimPageData,
 } from '@utils/portfolioPublic/public.mjs'
@@ -115,7 +116,10 @@ const Portfolio = ({ data }) => {
     () => heroFigures(performance, benchSeries, currency, attribution, entry.as_of),
     [performance, benchSeries, currency, attribution, entry.as_of],
   )
-  const statsView = useMemo(() => statsSummary(summary, benchmarks, benchKey), [summary, benchmarks, benchKey])
+  const statsView = useMemo(
+    () => shortLiveStats(statsSummary(summary, benchmarks, benchKey), chartData),
+    [summary, benchmarks, benchKey, chartData],
+  )
 
   const live = phase(entry) === 'live'
   const benchName = (benchmarks?.series?.[benchKey]?.name || 'benchmark').split(' (')[0].split(':')[0]
