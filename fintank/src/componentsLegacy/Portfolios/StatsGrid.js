@@ -9,7 +9,8 @@ const SEGMENTS = [
   ['test', 'Test period'],
   ['live', 'Live'],
 ]
-export const PERCENT_KEYS = new Set(['cagr', 'annualized_volatility', 'max_drawdown'])
+export const PERCENT_KEYS = new Set(['cagr', 'annualized_volatility', 'max_drawdown', 'total_return'])
+const ROW_LABELS = { total_return: 'return since inception' }
 
 export const statCell = (stats, key) => {
   if (!stats) return '—'
@@ -61,7 +62,7 @@ const StatsGrid = ({ summary, currency }) => {
             <tbody>
               {keys.map((key) => (
                 <tr key={key}>
-                  <td className="text-start text-capitalize">{titleCase(key)}</td>
+                  <td className="text-start text-capitalize">{ROW_LABELS[key] || titleCase(key)}</td>
                   {SEGMENTS.map(([segment]) => (
                     <React.Fragment key={segment}>
                       <td>{statCell(portfolio[segment], key)}</td>
@@ -73,6 +74,12 @@ const StatsGrid = ({ summary, currency }) => {
             </tbody>
           </Table>
         </div>
+        {summary?.liveShort ? (
+          <p className="text-muted fs-13px mb-0">
+            Live results cover less than a year, so the live column shows the return since inception and the worst fall
+            only. Per-year figures and ratios for the live period appear once it reaches a year.
+          </p>
+        ) : null}
         {years.length ? (
           <>
             <h6 className="mt-3">Calendar-year returns ({currency}, full period)</h6>

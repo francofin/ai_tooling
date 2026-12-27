@@ -32,6 +32,7 @@ import {
   phase,
   statsSummary,
   heroFigures,
+  shortLiveStats,
 } from './public.mjs'
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} !~ ${b}`)
@@ -552,5 +553,58 @@ describe('roundDeep', () => {
       d: true,
       e: [1.2346],
     })
+  })
+})
+
+describe('shortLiveStats', () => {
+  const liveBlock = {
+    cagr: -0.03,
+    sharpe: -0.12,
+    max_drawdown: -0.027,
+    beta: 1.02,
+    calendar_year_returns: { 2026: -0.001 },
+  }
+  const summary = {
+    name: 'x',
+    stats: { CAD: { full: { cagr: 0.11 }, live: liveBlock }, USD: { full: { cagr: 0.09 }, live: liveBlock } },
+    benchmark: {
+      name: 'B',
+      stats: {
+        CAD: { full: { cagr: 0.07 }, live: { cagr: 1.5, max_drawdown: -0.014 } },
+        USD: { full: { cagr: 0.06 }, live: { cagr: 1.2, max_drawdown: -0.017 } },
+      },
+    },
+  }
+  const perf = (dates) => ({
+    dates,
+    segment: ['backtest', 'live', 'live', 'live'],
+    CAD: { portfolio: [3, 1, 0.97, 0.999], benchmark: [2, 1, 0.99, 1.022] },
+    USD: { portfolio: [3, 1, 0.98, 0.996], benchmark: [2, 1, null, 1.019] },
+  })
+
+  it('under a year: the live column keeps only total return since inception and the worst fall', () => {
+    const out = shortLiveStats(summary, perf(['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-18']))
+    assert.equal(out.liveShort, true)
+    assert.deepEqual(Object.keys(out.stats.CAD.live), ['total_return', 'max_drawdown'])
+    close(out.stats.CAD.live.total_return, -0.001)
+    close(out.stats.CAD.live.max_drawdown, -0.027)
+    close(out.benchmark.stats.CAD.live.total_return, 0.022)
+    close(out.benchmark.stats.CAD.live.max_drawdown, -0.014)
+    close(out.benchmark.stats.USD.live.total_return, 0.019) // a missing day in between is skipped
+    assert.equal(out.stats.CAD.full.cagr, 0.11) // other periods untouched
+    assert.equal(out.benchmark.name, 'B')
+    assert.equal(summary.stats.CAD.live.cagr, -0.03) // input not mutated
+  })
+
+  it('a year or more of live record: unchanged', () => {
+    const out = shortLiveStats(summary, perf(['2025-12-01', '2025-12-02', '2026-06-01', '2026-12-11']))
+    assert.equal(out, summary)
+  })
+
+  it('no live record, or missing inputs: unchanged', () => {
+    const backtestOnly = { dates: ['2026-01-01'], segment: ['backtest'], CAD: { portfolio: [1] } }
+    assert.equal(shortLiveStats(summary, backtestOnly), summary)
+    assert.equal(shortLiveStats(summary, null), summary)
+    assert.equal(shortLiveStats(null, perf(['a', 'b', 'c', 'd'])), null)
   })
 })
