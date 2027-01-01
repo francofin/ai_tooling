@@ -219,11 +219,11 @@ describe('storyLine', () => {
   it('buys state dates, months, return, points', () => {
     assert.equal(
       storyLine('best_buys', buy),
-      'Bought Mar 2023, sold Nov 2024 (20 months): +45.0% in CAD, about +1.2 pts for the portfolio.',
+      'Bought Mar 2023, sold Nov 2024 (20 months): +45.0% in CAD, about +1.2% for the portfolio.',
     )
     assert.equal(
       storyLine('worst_buys', { ...buy, sold: null, return: -0.3, contrib: -0.02, months: 1 }),
-      'Bought Mar 2023, still held (1 month): -30.0% in CAD, about -2.0 pts for the portfolio.',
+      'Bought Mar 2023, still held (1 month): -30.0% in CAD, about -2.0% for the portfolio.',
     )
   })
   it('sells state return and the move afterwards', () => {
