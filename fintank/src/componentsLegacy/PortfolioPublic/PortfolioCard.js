@@ -19,8 +19,8 @@ const PortfolioCard = ({ entry, currency }) => {
         {entry.tagline ? <p className="text-muted">{entry.tagline}</p> : null}
         <Row className="g-3 my-2">
           {[
-            [`a year${tag(labels.annual)} (${currency})`, figures.annual],
-            [`a year, Benchmark${tag(labels.annual)} (${currency})`, figures.benchmark],
+            [`Annualized since inception${tag(labels.annual)} (${currency})`, figures.annual],
+            [`Annualized since inception, Benchmark${tag(labels.annual)} (${currency})`, figures.benchmark],
             [`Last 12 months${tag(labels.lastYear)} (${currency})`, figures.lastYear],
           ].map(([label, value]) => (
             <Col xs="4" key={label}>

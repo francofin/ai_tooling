@@ -127,9 +127,9 @@ const Portfolio = ({ data }) => {
   const labels = heroLabels(entry, summary?.backtest_start)
   const tag = (text) => (text ? `, ${text}` : '')
   const heroFigureRows = [
-    [`a year since ${since}${tag(labels.annual)} (${currency})`, formatPct(figures.annual)],
+    [`Annualized since inception (${since})${tag(labels.annual)} (${currency})`, formatPct(figures.annual)],
     [
-      `a year, ${benchName}${tag(labels.annual)} (${currency})${figures.benchmarkNote ? `, ${figures.benchmarkNote}` : ''}`,
+      `Annualized since inception, ${benchName}${tag(labels.annual)} (${currency})${figures.benchmarkNote ? `, ${figures.benchmarkNote}` : ''}`,
       formatPct(figures.benchmarkAnnual),
     ],
     [`last 12 months${tag(labels.lastYear)} (${currency})`, formatPct(figures.lastYear)],

@@ -167,7 +167,6 @@ const month = (d) => {
   return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : ''
 }
 const pct = (v) => (isNum(v) ? `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%` : '—')
-const pts = (v) => (isNum(v) ? `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} pts` : '—')
 const plainPct = (v) => (isNum(v) ? `${Math.abs(v * 100).toFixed(1)}%` : '—')
 const held = (months) => (isNum(months) ? ` (${months} ${months === 1 ? 'month' : 'months'})` : '')
 
@@ -183,7 +182,7 @@ export const storyLine = (kind, row) => {
   if (!row) return ''
   if (kind === 'best_buys' || kind === 'worst_buys') {
     const sold = row.sold ? `sold ${month(row.sold)}` : 'still held'
-    return `Bought ${month(row.bought)}, ${sold}${held(row.months)}: ${pct(row.return)} in CAD, about ${pts(row.contrib)} for the portfolio.`
+    return `Bought ${month(row.bought)}, ${sold}${held(row.months)}: ${pct(row.return)} in CAD, about ${pct(row.contrib)} for the portfolio.`
   }
   if (kind === 'good_sells' || kind === 'early_sells') {
     const months = isNum(row.months) ? ` after ${row.months} ${row.months === 1 ? 'month' : 'months'}` : ''

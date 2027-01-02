@@ -6,7 +6,7 @@ import Bars from './Bars'
 import HorizonTable from './HorizonTable'
 import Section from './Section'
 
-const pts = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} pts`
+const pct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`
 
 const ContributorTable = ({ rows, title }) => (
   <>
@@ -26,7 +26,7 @@ const ContributorTable = ({ rows, title }) => (
               {placeName(r.country)} · {r.sector}
             </td>
             <td className={`text-end text-nowrap ${r.contrib >= 0 ? 'text-success' : 'text-danger'}`}>
-              {pts(r.contrib)}
+              {pct(r.contrib)}
             </td>
           </tr>
         ))}
@@ -52,17 +52,17 @@ const AttributionPanel = ({ attribution, flat, benchSeries, currency, subscriber
   return (
     <Section
       title="Returns and attribution"
-      subtitle={`Returns for 2 years and longer are per year (annualized). Attribution below: ${chosen} from ${block.start}, in total points (not per year), approximate, in ${currency}.`}
+      subtitle={`Returns for 2 years and longer are per year (annualized). Attribution below: ${chosen} from ${block.start}, as total contribution to return in % (not per year), approximate, in ${currency}.`}
     >
       <HorizonTable rows={rows} horizon={chosen} onChange={setHorizon} currency={currency} />
       <Row>
         <Col md={4}>
           <h6>By country</h6>
-          <Bars entries={countries} format={pts} height={160} name="Contribution" />
+          <Bars entries={countries} format={pct} height={160} name="Contribution" />
         </Col>
         <Col md={8}>
           <h6>By sector</h6>
-          <Bars entries={sectors} format={pts} height={320} name="Contribution" />
+          <Bars entries={sectors} format={pct} height={320} name="Contribution" />
         </Col>
       </Row>
       <Row>
